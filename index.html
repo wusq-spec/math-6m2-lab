@@ -1,0 +1,1840 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>小六數學：容量和體積 3D 實驗室</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- Firebase SDK (用於全班 30 人跨平板即時同步) -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <style>
+    body { font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif; background-color: #0b1120; color: #f8fafc; }
+    #canvas-container { width: 100%; height: 470px; border-radius: 0.85rem; overflow: hidden; position: relative; background: radial-gradient(circle at center, #162238 0%, #070b14 100%); }
+    .tab-active-1 { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
+    .tab-active-2 { background: linear-gradient(135deg, #059669, #047857); color: white; border-color: #34d399; box-shadow: 0 0 15px rgba(52, 211, 153, 0.25); }
+    .tab-active-3 { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border-color: #a78bfa; box-shadow: 0 0 15px rgba(167, 139, 250, 0.25); }
+    .tab-inactive { background-color: #162032; color: #94a3b8; border-color: #263449; }
+    input[type="range"] { accent-color: #38bdf8; }
+    input[type="range"].emerald-slider { accent-color: #10b981; }
+    input[type="range"].amber-slider { accent-color: #f59e0b; }
+    .label-3d {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      pointer-events: none;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.65);
+    }
+    .label-outer { background: rgba(120, 53, 15, 0.92); color: #fde68a; border: 1px solid #f59e0b; }
+    .label-inner { background: rgba(12, 74, 110, 0.92); color: #bae6fd; border: 1px solid #38bdf8; }
+    .op-chip {
+      user-select: none;
+      touch-action: manipulation;
+    }
+    .op-slot {
+      min-width: 2.5rem;
+      height: 2.35rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 0.5rem;
+      border: 2px dashed #475569;
+      background-color: #020617;
+      color: #38bdf8;
+      font-weight: 800;
+      font-size: 1.05rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .op-slot.drag-over {
+      border-color: #34d399;
+      background-color: rgba(16, 185, 129, 0.18);
+      transform: scale(1.05);
+    }
+    .op-slot.filled {
+      border-style: solid;
+      border-color: #38bdf8;
+      background-color: rgba(2, 132, 199, 0.22);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部導航列 -->
+  <header class="bg-[#0f172a] border-b border-slate-800 px-5 py-3 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-500 to-blue-600 flex items-center justify-center text-xl shadow-lg">🧊</div>
+      <div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg md:text-xl font-bold text-white tracking-wide">小六數學：容量和體積 3D 實驗室</h1>
+          <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-semibold">AI 視覺化教學</span>
+          <span id="conn-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">本機演示模式</span>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">學習單位 6M2：有厚度容器內部容量・小長方體裝載空間優化</p>
+      </div>
+    </div>
+
+    <!-- 全域老師 / 學生版切換 + 三大分頁切換 -->
+    <div class="flex flex-wrap items-center gap-3">
+      <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-700/80">
+        <button onclick="setAppMode('student')" id="app-mode-student" class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white transition">
+          🎒 學生版
+        </button>
+        <button onclick="requestTeacherAppMode()" id="app-mode-teacher" class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition">
+          👩‍🏫 老師版
+        </button>
+      </div>
+
+      <div class="flex flex-wrap gap-2">
+        <button onclick="switchTab(1)" id="tab-btn-1" class="tab-active-1 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
+          <span>1. 容器厚度與內部容量</span>
+          <span id="tab-lock-badge-1" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">已開放</span>
+        </button>
+        <button onclick="switchTab(2)" id="tab-btn-2" class="tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
+          <span>2. 裝載小長方體模擬</span>
+          <span id="tab-lock-badge-2" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-900/80 text-rose-300 border border-rose-500/40">🔒 已鎖定</span>
+        </button>
+        <button onclick="switchTab(3)" id="tab-btn-3" class="tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
+          <span>3. 即時檢測與 AI 診斷</span>
+          <span id="tab-lock-badge-3" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-900/80 text-rose-300 border border-rose-500/40">🔒 已鎖定</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主內容區 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-4">
+    <!-- 全域老師版密碼驗證列 -->
+    <div id="global-teacher-pin-box" class="hidden max-w-md mx-auto w-full bg-[#131c2e] p-5 rounded-2xl border border-amber-500/40 shadow-xl">
+      <h3 class="text-base font-bold text-amber-400 mb-2">🔐 切換至「老師版」密碼驗證</h3>
+      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可一鍵解鎖或鎖定學生版的例題 1～4。</p>
+      <div class="flex gap-2">
+        <input type="password" id="global-teacher-pin-input" inputmode="numeric" maxlength="10" placeholder="輸入教師密碼" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono tracking-widest" onkeydown="if(event.key==='Enter') verifyGlobalTeacherPin()">
+        <button onclick="verifyGlobalTeacherPin()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">解鎖老師版</button>
+        <button onclick="closeGlobalTeacherPin()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">取消</button>
+      </div>
+      <div id="global-teacher-pin-error" class="hidden text-xs text-rose-400 mt-2">密碼錯誤，請重新輸入。</div>
+    </div>
+
+    <!-- 老師版專屬控制台：一鍵解鎖 / 鎖定學生版例題 1, 2, 3, 4 -->
+    <div id="teacher-preset-unlock-bar" class="hidden bg-gradient-to-r from-[#17223b] via-[#131c2e] to-[#17223b] p-4 rounded-2xl border border-amber-500/50 shadow-lg">
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-amber-300">👩‍🏫 老師版控制中心：學生版「課堂預設情境（例題 1～4）」權限管理</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">即時同步學生版</span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">點擊下方例題開關即可解鎖或鎖定學生版對應例題（支援 Firebase 全班同步與本機即時測試）。</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" onclick="setAllPresetsUnlocked(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            🔓 全部解鎖（1～4）
+          </button>
+          <button type="button" onclick="setAllPresetsUnlocked(false)" class="px-3 py-1.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-xs font-bold transition">
+            🔒 全部鎖定
+          </button>
+          <button type="button" onclick="setAppMode('student')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition">
+            👀 預覽學生版
+          </button>
+        </div>
+      </div>
+
+      <div id="teacher-preset-toggles" class="grid grid-cols-2 md:grid-cols-4 gap-2.5"></div>
+
+      <div class="mt-3.5 pt-3.5 border-t border-slate-800/90">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
+          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（分頁 1 預設開放；分頁 2、3 預設鎖定）</span>
+          <div class="flex gap-2">
+            <button type="button" onclick="setTabs23Unlocked(true)" class="px-2.5 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
+              🔓 解鎖分頁 2 & 3
+            </button>
+            <button type="button" onclick="setTabs23Unlocked(false)" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold transition">
+              🔒 鎖定分頁 2 & 3
+            </button>
+          </div>
+        </div>
+        <div id="teacher-tab-toggles" class="grid grid-cols-1 md:grid-cols-3 gap-2.5"></div>
+      </div>
+    </div>
+
+    <!-- ==================== 分頁 1 & 2 共用主版面 ==================== -->
+    <div id="view-3d-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+      
+      <!-- 左側 3D 畫布與底部提問列 -->
+      <div class="lg:col-span-7 flex flex-col gap-3">
+        <!-- 頂部 3D 操作列 -->
+        <div class="bg-[#131c2e] p-2.5 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <button onclick="toggleXray()" id="btn-xray" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 transition">
+              👁️ X光透視：開
+            </button>
+
+            <!-- 剝離外層木板拉桿控制區 -->
+            <div class="flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 px-3 py-1 rounded-lg">
+              <span class="text-xs font-bold text-amber-300 whitespace-nowrap">💥 剝離木板</span>
+              <input type="range" id="in-peel" min="0" max="100" value="0" class="w-24 md:w-28 amber-slider cursor-pointer" oninput="updateModel()">
+              <span id="val-peel" class="text-xs font-mono font-bold text-amber-300 w-9 text-right">0%</span>
+            </div>
+
+            <button onclick="toggleLabels()" id="btn-labels" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+              尺寸標註：關
+            </button>
+          </div>
+
+          <div class="flex gap-1.5">
+            <button onclick="setCameraView('iso')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">立體視角</button>
+            <button onclick="setCameraView('front')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">正面剖視</button>
+            <button onclick="setCameraView('top')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 border border-slate-700">俯視圖</button>
+          </div>
+        </div>
+
+        <!-- Three.js 3D 畫布 -->
+        <div id="canvas-container" class="border border-slate-800 shadow-2xl">
+          <div id="labels-overlay" class="absolute inset-0 pointer-events-none overflow-hidden"></div>
+          <div id="canvas-legend" class="absolute bottom-3 left-3 bg-slate-950/85 backdrop-blur px-3 py-1.5 rounded-lg text-xs text-slate-300 border border-slate-800 pointer-events-none flex gap-4">
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-teal-400 inline-block"></span> 內部容量空間</span>
+          </div>
+          <div class="absolute bottom-3 right-3 text-xs text-slate-400 pointer-events-none">🖱️ 拖曳旋轉・滾輪/雙指縮放</div>
+        </div>
+
+        <!-- 底部 AI 課堂互動提問與迷思診斷卡片 -->
+        <div class="bg-[#131c2e] p-4 rounded-xl border border-indigo-500/30 flex flex-col gap-2 shadow-lg">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs md:text-sm font-bold text-indigo-300">
+              <span>💡 AI 課堂互動提問與迷思診斷</span>
+            </div>
+            <span id="mantra-badge" class="text-xs px-3 py-1 rounded-full bg-sky-950 text-sky-300 border border-sky-700/60 font-bold">
+              口訣：求內容量先減厚，無蓋一
+            </span>
+          </div>
+          <p id="ai-prompt-hint" class="text-xs md:text-sm text-slate-200 leading-relaxed">
+            慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的高度減了幾層厚度？
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側控制面板 -->
+      <div class="lg:col-span-5 flex flex-col gap-3">
+        
+        <!-- 課堂預設情境一鍵載入 -->
+        <div class="bg-[#131c2e] p-3.5 rounded-xl border border-slate-800">
+          <div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
+            <span>📚 課堂預設情境一鍵載入</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="preset-btn-1" onclick="loadPreset(1)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-sky-400">例題 1：無蓋木盒</span>
+                <span id="preset-lock-badge-1" class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">已解鎖</span>
+              </div>
+              <div class="text-[11px] text-slate-400">22×12×11cm (厚1cm)</div>
+            </button>
+            <button id="preset-btn-2" onclick="loadPreset(2)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-amber-400">例題 2：無蓋正方體</span>
+                <span id="preset-lock-badge-2" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40">🔒 未解鎖</span>
+              </div>
+              <div class="text-[11px] text-slate-400">14×14×14cm (厚2cm)</div>
+            </button>
+            <button id="preset-btn-3" onclick="loadPreset(3)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-emerald-400">例題 3：盛載小長方體</span>
+                <span id="preset-lock-badge-3" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40">🔒 未解鎖</span>
+              </div>
+              <div class="text-[11px] text-slate-400">內10×7×6 裝 3×2×2</div>
+            </button>
+            <button id="preset-btn-4" onclick="loadPreset(4)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-indigo-400">例題 4：盛載小正方體</span>
+                <span id="preset-lock-badge-4" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40">🔒 未解鎖</span>
+              </div>
+              <div class="text-[11px] text-slate-400">內15×10×8 裝 3×3×3</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 容器外部尺寸與厚度滑桿 -->
+        <div class="bg-[#131c2e] p-3.5 rounded-xl border border-slate-800">
+          <div class="flex items-center justify-between mb-2.5">
+            <h2 class="font-bold text-sm text-amber-400 flex items-center gap-1.5">📦 容器外部尺寸與厚度</h2>
+            <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
+              <button onclick="setLid(false)" id="btn-nolids" class="px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white">無蓋</button>
+              <button onclick="setLid(true)" id="btn-haslid" class="px-3 py-1 rounded-md text-xs font-bold text-slate-400">有蓋</button>
+            </div>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-slate-300">外部長度 (cm)</span><span id="val-L" class="font-bold text-sky-400">22 cm</span></div>
+              <input type="range" id="in-L" min="8" max="40" value="22" class="w-full" oninput="updateModel()">
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-slate-300">外部闊度 (cm)</span><span id="val-W" class="font-bold text-sky-400">12 cm</span></div>
+              <input type="range" id="in-W" min="6" max="30" value="12" class="w-full" oninput="updateModel()">
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-slate-300">外部高度 (cm)</span><span id="val-H" class="font-bold text-sky-400">11 cm</span></div>
+              <input type="range" id="in-H" min="6" max="30" value="11" class="w-full" oninput="updateModel()">
+            </div>
+            <div>
+              <div class="flex justify-between mb-0.5"><span class="text-slate-300">木板 / 容器壁厚度 (cm)</span><span id="val-T" class="font-bold text-amber-400">1 cm</span></div>
+              <input type="range" id="in-T" min="0" max="4" step="0.5" value="1" class="w-full" oninput="updateModel()">
+            </div>
+          </div>
+        </div>
+
+        <!-- 分頁 1 專屬：即時內部容量推導算式 -->
+        <div id="panel-tab-1" class="bg-[#131c2e] p-3.5 rounded-xl border border-sky-500/30">
+          <h3 class="font-bold text-xs text-emerald-400 mb-2">🧮 即時內部容量推導算式</h3>
+          <div id="formula-tab1" class="space-y-1.5 text-xs bg-slate-950/80 p-3 rounded-lg border border-slate-800 leading-relaxed"></div>
+        </div>
+
+        <!-- 分頁 2 專屬：小長方體尺寸、逐個裝入進度條與三段式即時分步算式 -->
+        <div id="panel-tab-2" class="hidden flex flex-col gap-3">
+          <div class="bg-[#131c2e] p-3.5 rounded-xl border border-emerald-500/30 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-bold text-xs text-emerald-400">🧱 小長方體尺寸與擺放</h3>
+              <div class="flex gap-1.5">
+                <button onclick="playPackAnimation()" id="btn-play-pack" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition">
+                  ▶️ 自動裝入
+                </button>
+                <button onclick="rotateSmallBox()" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">
+                  🔄 旋轉擺放方向
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 text-xs bg-slate-950 p-2 rounded-lg border border-slate-800">
+              <div>
+                <label class="text-slate-400 block mb-0.5 text-[11px]">小盒長 (cm)</label>
+                <input type="number" id="pack-SL" value="3" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
+              </div>
+              <div>
+                <label class="text-slate-400 block mb-0.5 text-[11px]">小盒闊 (cm)</label>
+                <input type="number" id="pack-SW" value="2" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
+              </div>
+              <div>
+                <label class="text-slate-400 block mb-0.5 text-[11px]">小盒高 (cm)</label>
+                <input type="number" id="pack-SH" value="2" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
+              </div>
+            </div>
+
+            <div class="bg-slate-950/90 p-2.5 rounded-lg border border-slate-800">
+              <div class="flex justify-between items-center mb-1 text-xs">
+                <span class="text-sky-300 font-bold">逐個裝入動畫演示進度</span>
+                <span id="val-pack-progress" class="font-bold text-emerald-400 font-mono">100%</span>
+              </div>
+              <input type="range" id="in-pack-progress" min="0" max="100" value="100" class="w-full emerald-slider" oninput="stopPackAnimation(); updateModel()">
+            </div>
+          </div>
+
+          <div class="bg-[#131c2e] p-3.5 rounded-xl border border-slate-800 space-y-2.5">
+            <h3 class="font-bold text-xs text-amber-400 flex items-center gap-1.5">🧮 即時分步算式與答案</h3>
+            <div id="formula-tab2" class="space-y-2.5 text-xs"></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ==================== 分頁 3：全班 30 人即時檢測與 AI 錯誤診斷 ==================== -->
+    <div id="view-quiz-wrapper" class="hidden flex flex-col gap-5">
+      <div class="bg-[#131c2e] p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-4">
+        <div class="flex items-center gap-3">
+          <span class="text-sm font-bold text-slate-300">課室房間代碼：</span>
+          <span class="bg-slate-950 border border-sky-500/70 rounded-lg px-3.5 py-1.5 text-sky-300 font-mono font-bold text-lg tracking-wider">6A</span>
+        </div>
+
+        <!-- 老師端受密碼 0311 保護，未解鎖前學生端不顯示教師切換按鈕 -->
+        <div id="teacher-auth-controls" class="flex items-center gap-2">
+          <button onclick="openTeacherLogin()" id="btn-teacher-login" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 transition">
+            🔐 老師登入
+          </button>
+          <div id="unlocked-role-switch" class="hidden inline-flex rounded-xl bg-slate-950 p-1 border border-slate-800">
+            <button onclick="switchQuizRole('student')" id="role-btn-student" class="px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white">📱 學生作答版</button>
+            <button onclick="switchQuizRole('teacher')" id="role-btn-teacher" class="px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400">📊 教師診斷報告</button>
+            <button onclick="lockTeacherMode()" class="px-3 py-1.5 rounded-lg text-xs font-bold text-rose-300 hover:bg-rose-950/60">🔒 鎖定</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 老師密碼輸入提示列（點擊「老師登入」後展開） -->
+      <div id="teacher-pin-box" class="hidden max-w-md mx-auto w-full bg-[#131c2e] p-5 rounded-2xl border border-amber-500/40 shadow-xl">
+        <h3 class="text-base font-bold text-amber-400 mb-2">🔐 教師診斷報告密碼驗證</h3>
+        <p class="text-xs text-slate-400 mb-3">請輸入教師密碼以查看全班作答統計與 AI 診斷報告。</p>
+        <div class="flex gap-2">
+          <input type="password" id="teacher-pin-input" inputmode="numeric" maxlength="10" placeholder="輸入密碼" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono tracking-widest" onkeydown="if(event.key==='Enter') verifyTeacherPin()">
+          <button onclick="verifyTeacherPin()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">確認</button>
+          <button onclick="closeTeacherLogin()" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-sm">取消</button>
+        </div>
+        <div id="teacher-pin-error" class="hidden text-xs text-rose-400 mt-2">密碼錯誤，請重新輸入。</div>
+      </div>
+
+      <!-- 學生作答視圖 -->
+      <div id="quiz-student-view" class="max-w-3xl mx-auto w-full bg-[#131c2e] p-6 rounded-2xl border border-slate-800 shadow-xl">
+        <h2 class="text-xl font-bold text-sky-400 mb-3">📝 課堂即時檢測（請輸入班號並選擇課題）</h2>
+
+        <div class="mb-5 max-w-xs">
+          <label class="block text-xs text-slate-400 mb-1">班號（例如：05）</label>
+          <input type="text" id="stu-no" placeholder="輸入班號" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
+        </div>
+
+        <!-- 兩個主題切換按鈕 -->
+        <div class="mb-6 flex flex-wrap gap-3">
+          <button type="button" onclick="selectTopic('open')" id="topic-btn-open" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-600 text-white border border-sky-400 shadow transition">
+            📦 無蓋容器
+          </button>
+          <button type="button" onclick="selectTopic('pack')" id="topic-btn-pack" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">
+            🧱 盛載小長方體
+          </button>
+        </div>
+
+        <!-- ==================== 主題一：無蓋容器（3 題） ==================== -->
+        <div id="topic-panel-open" class="space-y-6">
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+            <p class="font-bold text-white mb-3">第 1 題（選擇題）：一個<span class="text-amber-400 underline">無蓋</span>長方體木盒，外部長 22 cm、闊 12 cm、高 11 cm，木板厚 1 cm。這個木盒的容量是多少？</p>
+            <div class="space-y-2 text-sm">
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q1" value="A"> <span>A. 20 × 10 × 10 = 2000 cm³</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q1" value="B"> <span>B. 20 × 10 × 9 = 1800 cm³</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q1" value="C"> <span>C. 21 × 11 × 10 = 2310 cm³</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q1" value="D"> <span>D. 22 × 12 × 11 = 2904 cm³</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+            <p class="font-bold text-white mb-3">第 2 題（選擇題）：一個<span class="text-emerald-400 underline">無蓋</span>正方體膠箱，外部邊長 14 cm，膠箱壁厚 2 cm。這個膠箱的容量是多少？</p>
+            <div class="space-y-2 text-sm">
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q2" value="A"> <span>A. 10 × 10 × 10 = 1000 mL</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q2" value="B"> <span>B. 10 × 10 × 12 = 1200 mL</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q2" value="C"> <span>C. 12 × 12 × 12 = 1728 mL</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="open_q2" value="D"> <span>D. 14 × 14 × 14 = 2744 mL</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 無蓋容器第 3 題：填數字 + 拖曳運算符號 + 填答案 -->
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-sky-500/30 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-bold text-white">第 3 題（數式與計算）：一個<span class="text-amber-400 underline">無蓋</span>長方體水缸，外部長 30 cm、闊 20 cm、高 16 cm，玻璃厚 2 cm。求水缸內部高及內部容量：</p>
+              <button type="button" onclick="resetFormulaBuilder('open')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">重設符號</button>
+            </div>
+            <p class="text-xs text-slate-400">💡 提示：先填寫「外部高」與「厚度」數字，再將下方運算符號拖曳（或點擊選中後點格子）放入數式中，最後填寫答案。</p>
+
+            <!-- 運算符號拖曳列 -->
+            <div class="flex flex-wrap items-center gap-2 bg-[#162032] p-2.5 rounded-lg border border-slate-700/80">
+              <span class="text-xs text-slate-300 font-bold mr-1">運算符號：</span>
+              <span draggable="true" ondragstart="dragOp(event, '+')" onclick="pickOp('+')" class="op-chip px-3 py-1 rounded-md bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400 text-sky-200 font-bold cursor-grab">+</span>
+              <span draggable="true" ondragstart="dragOp(event, '−')" onclick="pickOp('−')" class="op-chip px-3 py-1 rounded-md bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400 text-sky-200 font-bold cursor-grab">−</span>
+              <span draggable="true" ondragstart="dragOp(event, '×')" onclick="pickOp('×')" class="op-chip px-3 py-1 rounded-md bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400 text-sky-200 font-bold cursor-grab">×</span>
+              <span draggable="true" ondragstart="dragOp(event, '÷')" onclick="pickOp('÷')" class="op-chip px-3 py-1 rounded-md bg-sky-600/30 hover:bg-sky-600/50 border border-sky-400 text-sky-200 font-bold cursor-grab">÷</span>
+              <span id="picked-op-hint" class="text-xs text-emerald-300 ml-auto"></span>
+            </div>
+
+            <!-- 數式拼組區 -->
+            <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
+              <span class="text-slate-300 font-semibold">內部高：</span>
+              <input type="number" id="open_q3_n1" placeholder="數字" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="open_q3_op1" data-slot="open_q3_op1" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'open_q3_op1')" onclick="fillSlotWithPicked('open_q3_op1')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="open_q3_n2" placeholder="數字" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span>=</span>
+              <input type="number" id="open_q3_ans_h" placeholder="高" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
+              <span class="text-xs text-slate-400">cm</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
+              <span class="text-slate-300 font-semibold">內部容量：</span>
+              <input type="number" id="open_q3_n3" placeholder="內長" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="open_q3_op2" data-slot="open_q3_op2" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'open_q3_op2')" onclick="fillSlotWithPicked('open_q3_op2')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="open_q3_n4" placeholder="內闊" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="open_q3_op3" data-slot="open_q3_op3" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'open_q3_op3')" onclick="fillSlotWithPicked('open_q3_op3')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="open_q3_n5" placeholder="內高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span>=</span>
+              <input type="number" id="open_q3_ans_vol" placeholder="容量" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
+              <span class="text-xs text-slate-400">cm³</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" onclick="checkTopicWork('open')" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+                🔍 自行核對第 3 題
+              </button>
+              <div id="open_q3_self_check" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== 主題二：盛載小長方體（3 題） ==================== -->
+        <div id="topic-panel-pack" class="hidden space-y-6">
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+            <p class="font-bold text-white mb-3">第 1 題（選擇題）：一個內部尺寸為 <span class="text-emerald-400">10 cm × 7 cm × 6 cm</span> 的箱子，最多可放入多少個 <span class="text-amber-400">3 cm × 2 cm × 2 cm</span> 的小長方體？（不可切割）</p>
+            <div class="space-y-2 text-sm">
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q1" value="A"> <span>A. 35 個（總容積 420 ÷ 12）</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q1" value="B"> <span>B. 27 個（3 × 3 × 3）</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q1" value="C"> <span>C. 18 個</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q1" value="D"> <span>D. 12 個</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+            <p class="font-bold text-white mb-3">第 2 題（選擇題）：計算容器最多可裝入多少個小長方體時，為什麼不能直接用「容器內部容量 ÷ 小長方體體積」？</p>
+            <div class="space-y-2 text-sm">
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q2" value="A"> <span>A. 因為除法計算太慢</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q2" value="B"> <span>B. 因為各邊除不盡留下的餘數空隙太窄，放不下完整小盒</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q2" value="C"> <span>C. 因為小長方體會變形</span>
+              </label>
+              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
+                <input type="radio" name="pack_q2" value="D"> <span>D. 因為只能裝一層</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 盛載小長方體第 3 題：填數字 + 拖曳運算符號 + 填答案 -->
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-emerald-500/30 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <p class="font-bold text-white">第 3 題（數式與計算）：一個內部尺寸為 <span class="text-emerald-400">15 cm × 10 cm × 8 cm</span> 的箱子，放入邊長 <span class="text-amber-400">3 cm</span> 的正方體小盒。求「高邊」最多可放幾層及「箱子最多可放」多少個：</p>
+              <button type="button" onclick="resetFormulaBuilder('pack')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">重設符號</button>
+            </div>
+            <p class="text-xs text-slate-400">💡 提示：填入對應數字並將運算符號拖曳（或點擊選中後點格子）放入數式中，再填寫答案。</p>
+
+            <!-- 運算符號拖曳列 -->
+            <div class="flex flex-wrap items-center gap-2 bg-[#162032] p-2.5 rounded-lg border border-slate-700/80">
+              <span class="text-xs text-slate-300 font-bold mr-1">運算符號：</span>
+              <span draggable="true" ondragstart="dragOp(event, '+')" onclick="pickOp('+')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">+</span>
+              <span draggable="true" ondragstart="dragOp(event, '−')" onclick="pickOp('−')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">−</span>
+              <span draggable="true" ondragstart="dragOp(event, '×')" onclick="pickOp('×')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">×</span>
+              <span draggable="true" ondragstart="dragOp(event, '÷')" onclick="pickOp('÷')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">÷</span>
+              <span id="picked-op-hint-pack" class="text-xs text-emerald-300 ml-auto"></span>
+            </div>
+
+            <!-- 數式拼組區 -->
+            <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
+              <span class="text-slate-300 font-semibold">高邊層數：</span>
+              <input type="number" id="pack_q3_n1" placeholder="內高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="pack_q3_op1" data-slot="pack_q3_op1" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'pack_q3_op1')" onclick="fillSlotWithPicked('pack_q3_op1')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="pack_q3_n2" placeholder="小盒高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span>=</span>
+              <input type="number" id="pack_q3_ans_layer" placeholder="層數" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
+              <span class="text-xs text-slate-400">層（取整數）</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
+              <span class="text-slate-300 font-semibold">最多可放：</span>
+              <input type="number" id="pack_q3_n3" placeholder="長邊數" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="pack_q3_op2" data-slot="pack_q3_op2" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'pack_q3_op2')" onclick="fillSlotWithPicked('pack_q3_op2')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="pack_q3_n4" placeholder="闊邊數" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="pack_q3_op3" data-slot="pack_q3_op3" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'pack_q3_op3')" onclick="fillSlotWithPicked('pack_q3_op3')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="pack_q3_n5" placeholder="高邊層" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span>=</span>
+              <input type="number" id="pack_q3_ans_total" placeholder="總數" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
+              <span class="text-xs text-slate-400">個</span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-1">
+              <button type="button" onclick="checkTopicWork('pack')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                🔍 自行核對第 3 題
+              </button>
+              <div id="pack_q3_self_check" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
+            </div>
+          </div>
+        </div>
+
+        <button onclick="submitStudentAnswer()" class="mt-6 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-lg shadow-lg transition">
+          🚀 提交作答至老師電腦
+        </button>
+        <div id="stu-feedback" class="hidden mt-4 p-4 rounded-xl text-sm"></div>
+      </div>
+
+      <!-- 教師診斷報告視圖（需密碼 0311 解鎖） -->
+      <div id="quiz-teacher-view" class="hidden flex flex-col gap-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 bg-[#131c2e] p-4 rounded-xl border border-slate-800">
+          <div class="flex gap-6">
+            <div>
+              <div class="text-xs text-slate-400">已提交學生人數</div>
+              <div id="stat-total" class="text-2xl font-bold text-white">0 人</div>
+            </div>
+            <div>
+              <div class="text-xs text-slate-400">作答正確率</div>
+              <div id="stat-acc" class="text-2xl font-bold text-emerald-400">0%</div>
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="simulate30Students()" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold">
+              ✨ 模擬全班 30 人作答（備課測試）
+            </button>
+            <button onclick="clearRoomData()" class="px-3 py-2 rounded-lg bg-rose-600/80 hover:bg-rose-500 text-white text-sm font-semibold">
+              🗑️ 清空本房間數據
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-r from-[#131c2e] to-[#0f172a] p-5 rounded-2xl border border-amber-500/40 shadow-lg">
+          <h3 class="text-lg font-bold text-amber-400 mb-2 flex items-center gap-2">🤖 AI 課堂錯誤診斷分析報告</h3>
+          <div id="ai-diagnosis-box" class="text-sm text-slate-200 space-y-3 leading-relaxed">
+            暫無學生作答數據。請讓學生在平板提交，或點擊右上角「模擬全班 30 人作答」查看診斷效果。
+          </div>
+        </div>
+
+        <div class="bg-[#131c2e] p-4 rounded-xl border border-slate-800 overflow-x-auto">
+          <h4 class="font-bold text-slate-300 mb-3 text-sm">📋 學生即時作答紀錄</h4>
+          <table class="w-full text-left text-sm">
+            <thead class="text-xs text-slate-400 border-b border-slate-800">
+              <tr>
+                <th class="py-2 px-3">班號</th>
+                <th class="py-2 px-3">課題</th>
+                <th class="py-2 px-3">第 1 題</th>
+                <th class="py-2 px-3">第 2 題</th>
+                <th class="py-2 px-3">第 3 題（數式與答案）</th>
+                <th class="py-2 px-3">AI 錯因標籤</th>
+              </tr>
+            </thead>
+            <tbody id="student-table-body" class="divide-y divide-slate-800/60"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. Firebase 雲端即時連線設定
+    // =========================================================================
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDTMMnyZy_N7Wp_jR6Hk9HKDpfAKk3hqaQ",
+      authDomain: "math-6m2-95ef6.firebaseapp.com",
+      databaseURL: "https://math-6m2-95ef6-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "math-6m2-95ef6"
+    };
+
+    const TEACHER_PIN = "0311";
+    let isTeacherUnlocked = false;
+    let activeQuizTopic = "open"; // 'open' 無蓋容器 | 'pack' 盛載小長方體
+    let selectedOp = null;
+
+    const slotState = {
+      open_q3_op1: "",
+      open_q3_op2: "",
+      open_q3_op3: "",
+      pack_q3_op1: "",
+      pack_q3_op2: "",
+      pack_q3_op3: ""
+    };
+
+    let db = null;
+    const currentRoom = "6A";
+    let localSubmissions = [];
+
+    if (FIREBASE_CONFIG.databaseURL) {
+      firebase.initializeApp(FIREBASE_CONFIG);
+      db = firebase.database();
+      document.getElementById('conn-badge').innerText = "☁️ 雲端即時連線中";
+      document.getElementById('conn-badge').className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    }
+
+    // =========================================================================
+    // 2. Three.js 3D 場景與連續剝離木板控制
+    // =========================================================================
+    let scene, camera, renderer, controls, mainGroup;
+    let currentTab = 1;
+    let hasLid = false;
+    let isXray = true;
+    let showLabels = false;
+    let boxRotationState = 0;
+    let labelAnchors = [];
+    let packAnimTimer = null;
+
+    function init3D() {
+      const container = document.getElementById('canvas-container');
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 1000);
+      camera.position.set(34, 26, 36);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      container.appendChild(renderer.domElement);
+
+      controls = new THREE.OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+
+      scene.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.75);
+      dirLight.position.set(25, 45, 30);
+      scene.add(dirLight);
+
+      const grid = new THREE.GridHelper(64, 32, 0x263449, 0x162032);
+      grid.position.y = -11;
+      scene.add(grid);
+
+      mainGroup = new THREE.Group();
+      scene.add(mainGroup);
+
+      window.addEventListener('resize', () => {
+        if (!container.clientWidth) return;
+        camera.aspect = container.clientWidth / container.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(container.clientWidth, container.clientHeight);
+      });
+
+      updateModel();
+      animate();
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+      renderer.render(scene, camera);
+      update2DLabels();
+    }
+
+    function update2DLabels() {
+      const overlay = document.getElementById('labels-overlay');
+      if (!showLabels || currentTab === 3) {
+        overlay.innerHTML = "";
+        return;
+      }
+      const container = document.getElementById('canvas-container');
+      const w = container.clientWidth;
+      const h = container.clientHeight;
+
+      let html = "";
+      labelAnchors.forEach(item => {
+        const vec = item.pos.clone().project(camera);
+        if (vec.z < 1) {
+          const x = (vec.x * 0.5 + 0.5) * w;
+          const y = (-vec.y * 0.5 + 0.5) * h;
+          html += `<div class="label-3d ${item.type === 'outer' ? 'label-outer' : 'label-inner'}" style="left:${x}px; top:${y}px;">${item.text}</div>`;
+        }
+      });
+      overlay.innerHTML = html;
+    }
+
+    function clearGroup() {
+      while (mainGroup.children.length > 0) {
+        mainGroup.remove(mainGroup.children[0]);
+      }
+      labelAnchors = [];
+    }
+
+    function addWallWithEdges(geo, mat, edgeColor, x, y, z) {
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.position.set(x, y, z);
+      const edges = new THREE.EdgesGeometry(geo);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: edgeColor, transparent: true, opacity: 0.85 }));
+      mesh.add(line);
+      mainGroup.add(mesh);
+    }
+
+    function buildOuterContainer(L, W, H, T, peelRatio) {
+      const inW = Math.max(1, W - 2 * T);
+      const baseOpacity = isXray ? 0.16 : 0.94;
+      const wallOpacity = isXray ? baseOpacity : Math.max(0.45, baseOpacity - peelRatio * 0.45);
+
+      const wallMat = new THREE.MeshLambertMaterial({
+        color: 0xd97706,
+        transparent: true,
+        opacity: wallOpacity
+      });
+      const edgeCol = isXray ? 0xfbbf24 : 0x78350f;
+      const peelOffset = peelRatio * 7.5;
+
+      if (T > 0) {
+        addWallWithEdges(new THREE.BoxGeometry(L, T, W), wallMat, edgeCol, 0, -H / 2 + T / 2 - peelOffset, 0);
+
+        if (hasLid) {
+          addWallWithEdges(new THREE.BoxGeometry(L, T, W), wallMat, edgeCol, 0, H / 2 - T / 2 + peelOffset, 0);
+        }
+
+        const sideH = hasLid ? H - 2 * T : H - T;
+        const sideY = hasLid ? 0 : T / 2;
+
+        const fbGeo = new THREE.BoxGeometry(L, sideH, T);
+        addWallWithEdges(fbGeo, wallMat, edgeCol, 0, sideY, W / 2 - T / 2 + peelOffset);
+        addWallWithEdges(fbGeo, wallMat, edgeCol, 0, sideY, -W / 2 + T / 2 - peelOffset);
+
+        const lrGeo = new THREE.BoxGeometry(T, sideH, inW);
+        addWallWithEdges(lrGeo, wallMat, edgeCol, -L / 2 + T / 2 - peelOffset, sideY, 0);
+        addWallWithEdges(lrGeo, wallMat, edgeCol, L / 2 - T / 2 + peelOffset, sideY, 0);
+      } else {
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(L, H, W));
+        mainGroup.add(new THREE.LineSegments(edges, new THREE.LineBasicMaterial({ color: 0xfbbf24 })));
+      }
+    }
+
+    function updateModel() {
+      clearGroup();
+
+      const L = parseFloat(document.getElementById('in-L').value);
+      const W = parseFloat(document.getElementById('in-W').value);
+      const H = parseFloat(document.getElementById('in-H').value);
+      const T = parseFloat(document.getElementById('in-T').value);
+
+      const peelPct = parseInt(document.getElementById('in-peel').value, 10) || 0;
+      document.getElementById('val-peel').innerText = peelPct + "%";
+      const peelRatio = peelPct / 100;
+      const peelOffset = peelRatio * 7.5;
+
+      document.getElementById('val-L').innerText = L + " cm";
+      document.getElementById('val-W').innerText = W + " cm";
+      document.getElementById('val-H').innerText = H + " cm";
+      document.getElementById('val-T').innerText = T + " cm";
+
+      const inL = Math.max(1, L - 2 * T);
+      const inW = Math.max(1, W - 2 * T);
+      const inH = Math.max(1, hasLid ? H - 2 * T : H - T);
+      const innerCenterY = (T > 0 && !hasLid) ? T / 2 : 0;
+
+      buildOuterContainer(L, W, H, T, peelRatio);
+
+      labelAnchors = [
+        { text: `外長 ${L} cm`, type: 'outer', pos: new THREE.Vector3(0, -H/2 - 1.2 - peelOffset, W/2 + 1.2 + peelOffset) },
+        { text: `外闊 ${W} cm`, type: 'outer', pos: new THREE.Vector3(L/2 + 1.5 + peelOffset, -H/2 - 1.2 - peelOffset, 0) },
+        { text: `外高 ${H} cm`, type: 'outer', pos: new THREE.Vector3(L/2 + 1.5 + peelOffset, 0, -W/2 - peelOffset) },
+        { text: `內長 ${inL} cm`, type: 'inner', pos: new THREE.Vector3(0, innerCenterY + inH/2 + 0.6, 0) },
+        { text: `內闊 ${inW} cm`, type: 'inner', pos: new THREE.Vector3(inL/2 + 0.6, innerCenterY + inH/2 + 0.4, 0) },
+        { text: `內高 ${inH} cm`, type: 'inner', pos: new THREE.Vector3(0, innerCenterY, 0) }
+      ];
+
+      if (currentTab === 1) {
+        const vol = inL * inW * inH;
+        const innerMat = new THREE.MeshLambertMaterial({ color: 0x2dd4bf, transparent: true, opacity: isXray ? 0.58 : 0.78 });
+        const innerGeo = new THREE.BoxGeometry(inL, inH, inW);
+        const innerBox = new THREE.Mesh(innerGeo, innerMat);
+        innerBox.position.set(0, innerCenterY, 0);
+        innerBox.add(new THREE.LineSegments(new THREE.EdgesGeometry(innerGeo), new THREE.LineBasicMaterial({ color: 0x99f6e4 })));
+        mainGroup.add(innerBox);
+
+        document.getElementById('formula-tab1').innerHTML = `
+          <div>• <b>內部長：</b> ${L} − (${T} × 2) = <span class="text-sky-300 font-bold">${inL} cm</span></div>
+          <div>• <b>內部闊：</b> ${W} − (${T} × 2) = <span class="text-sky-300 font-bold">${inW} cm</span></div>
+          <div>• <b>內部高（${hasLid ? '有蓋減2層' : '無蓋減1層'}）：</b> ${H} − ${hasLid ? `(${T} × 2)` : T} = <span class="text-amber-300 font-bold">${inH} cm</span></div>
+          <div class="pt-1.5 border-t border-slate-800 text-sm">
+            <b>容器內部容量：</b> ${inL} × ${inW} × ${inH} = <span class="text-emerald-400 font-bold">${vol.toLocaleString()} cm³ (${vol.toLocaleString()} mL)</span>
+          </div>
+        `;
+
+      } else if (currentTab === 2) {
+        const rawSL = parseFloat(document.getElementById('pack-SL').value) || 3;
+        const rawSW = parseFloat(document.getElementById('pack-SW').value) || 2;
+        const rawSH = parseFloat(document.getElementById('pack-SH').value) || 2;
+
+        const perms = [
+          [rawSL, rawSW, rawSH], [rawSL, rawSH, rawSW],
+          [rawSW, rawSL, rawSH], [rawSW, rawSH, rawSL],
+          [rawSH, rawSL, rawSW], [rawSH, rawSW, rawSL]
+        ];
+        const [SL, SW, SH] = perms[boxRotationState % 6];
+
+        const wasteMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e, transparent: true, opacity: 0.22, side: THREE.DoubleSide });
+        const wasteBox = new THREE.Mesh(new THREE.BoxGeometry(inL, inH, inW), wasteMat);
+        wasteBox.position.set(0, innerCenterY, 0);
+        mainGroup.add(wasteBox);
+
+        const nx = Math.floor(inL / SL);
+        const ny = Math.floor(inH / SH);
+        const nz = Math.floor(inW / SW);
+        const totalFit = nx * ny * nz;
+
+        const progress = parseInt(document.getElementById('in-pack-progress').value, 10);
+        document.getElementById('val-pack-progress').innerText = `${progress}%`;
+        const visibleCount = Math.round((progress / 100) * totalFit);
+
+        const layerColors = [0x10b981, 0xf59e0b, 0x8b5cf6, 0x3b82f6, 0xf43f5e, 0x14b8a6];
+        const boxGeo = new THREE.BoxGeometry(SL * 0.985, SH * 0.985, SW * 0.985);
+        const edgeGeo = new THREE.EdgesGeometry(boxGeo);
+
+        let count = 0;
+        for (let iy = 0; iy < ny; iy++) {
+          const mat = new THREE.MeshLambertMaterial({ color: layerColors[iy % layerColors.length] });
+          for (let iz = 0; iz < nz; iz++) {
+            for (let ix = 0; ix < nx; ix++) {
+              if (count >= visibleCount) break;
+              const mesh = new THREE.Mesh(boxGeo, mat);
+              mesh.position.set(
+                -inL / 2 + SL / 2 + ix * SL,
+                (innerCenterY - inH / 2) + SH / 2 + iy * SH,
+                -inW / 2 + SW / 2 + iz * SW
+              );
+              mesh.add(new THREE.LineSegments(edgeGeo, new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })));
+              mainGroup.add(mesh);
+              count++;
+            }
+          }
+        }
+
+        const innerVol = inL * inW * inH;
+        const smallVol = SL * SW * SH;
+        const wrongCount = Math.floor(innerVol / smallVol);
+        const diffCount = Math.max(0, wrongCount - totalFit);
+
+        const remL = +(inL % SL).toFixed(1);
+        const remW = +(inW % SW).toFixed(1);
+        const remH = +(inH % SH).toFixed(1);
+
+        document.getElementById('formula-tab2').innerHTML = `
+          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 space-y-0.5">
+            <div class="text-sky-400 font-bold mb-1">步驟一：求容器內部尺寸</div>
+            <div>內部長 = ${L} − (${T} × 2) = <span class="text-sky-300 font-bold">${inL} cm</span></div>
+            <div>內部闊 = ${W} − (${T} × 2) = <span class="text-sky-300 font-bold">${inW} cm</span></div>
+            <div>內部高 = ${H} − ${hasLid ? `(${T} × 2)` : `(${T})`} = <span class="text-sky-300 font-bold">${inH} cm</span> <span class="text-slate-400">(${hasLid ? '有蓋減2層' : '無蓋減1層'})</span></div>
+          </div>
+
+          <div class="bg-emerald-950/35 p-2.5 rounded-lg border border-emerald-500/40 space-y-0.5">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-emerald-400 font-bold">✅ 正確方法：分邊相除法</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-900/70 text-emerald-300 border border-emerald-600/40">餘數空間放不下</span>
+            </div>
+            <div>長邊：${inL} ÷ ${SL} = <span class="text-emerald-300 font-bold">${nx} 個</span> <span class="text-slate-400">(${remL === 0 ? '剛好' : `餘 ${remL} cm`})</span></div>
+            <div>闊邊：${inW} ÷ ${SW} = <span class="text-emerald-300 font-bold">${nz} 個</span> <span class="text-slate-400">(${remW === 0 ? '剛好' : `餘 ${remW} cm`})</span></div>
+            <div>高邊：${inH} ÷ ${SH} = <span class="text-emerald-300 font-bold">${ny} 個</span> <span class="text-slate-400">(${remH === 0 ? '剛好' : `餘 ${remH} cm`})</span></div>
+            <div class="pt-1 text-sm font-bold text-emerald-400">
+              最多可放：${nx} × ${nz} × ${ny} = ${totalFit} 個
+            </div>
+          </div>
+
+          <div class="bg-rose-950/35 p-2.5 rounded-lg border border-rose-500/40">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-rose-400 font-bold">❌ 常見迷思：總體積 ÷ 小體積</span>
+              <span class="text-[10px] px-2 py-0.5 rounded bg-rose-900/70 text-rose-300 border border-rose-600/40">實際放不下！</span>
+            </div>
+            <div class="text-rose-200">${innerVol} ÷ ${smallVol} = ${wrongCount} 個（比實際多了 ${diffCount} 個！）</div>
+          </div>
+        `;
+
+        document.getElementById('ai-prompt-hint').innerHTML = `
+          <span class="text-amber-300 font-bold">【迷思碰撞時刻】</span>如果直接用「大容積 ${innerVol} ÷ 小體積 ${smallVol}」，會算出 ${wrongCount} 個；但看 3D 圖中的紅色半透明區域，那些餘數空間太窄，根本塞不進完整的積木，所以實際只能放 <b class="text-emerald-400">${totalFit} 個</b>！試試按「旋轉擺放方向」看看能否裝更多？
+        `;
+      }
+    }
+
+    function playPackAnimation() {
+      stopPackAnimation();
+      const slider = document.getElementById('in-pack-progress');
+      let p = parseInt(slider.value, 10);
+      if (p >= 100) p = 0;
+      slider.value = p;
+      updateModel();
+
+      document.getElementById('btn-play-pack').innerText = "⏸️ 暫停";
+      packAnimTimer = setInterval(() => {
+        p += 2;
+        if (p >= 100) {
+          p = 100;
+          slider.value = p;
+          updateModel();
+          stopPackAnimation();
+        } else {
+          slider.value = p;
+          updateModel();
+        }
+      }, 60);
+    }
+
+    function stopPackAnimation() {
+      if (packAnimTimer) {
+        clearInterval(packAnimTimer);
+        packAnimTimer = null;
+      }
+      const btn = document.getElementById('btn-play-pack');
+      if (btn) btn.innerText = "▶️ 自動裝入";
+    }
+
+    function resetPackProgress() {
+      stopPackAnimation();
+      document.getElementById('in-pack-progress').value = 100;
+    }
+
+    let appMode = "student"; // 'student' | 'teacher'
+    const PRESET_META = {
+      1: { title: "例題 1：無蓋木盒", desc: "22×12×11cm (厚1cm)", colorClass: "text-sky-400" },
+      2: { title: "例題 2：無蓋正方體", desc: "14×14×14cm (厚2cm)", colorClass: "text-amber-400" },
+      3: { title: "例題 3：盛載小長方體", desc: "內10×7×6 裝 3×2×2", colorClass: "text-emerald-400" },
+      4: { title: "例題 4：盛載小正方體", desc: "內15×10×8 裝 3×3×3", colorClass: "text-indigo-400" }
+    };
+    let unlockedPresets = { 1: true, 2: false, 3: false, 4: false };
+
+    function requestTeacherAppMode() {
+      if (appMode === "teacher" && isTeacherUnlocked) {
+        return;
+      }
+      if (isTeacherUnlocked) {
+        setAppMode("teacher");
+        return;
+      }
+      const box = document.getElementById("global-teacher-pin-box");
+      const input = document.getElementById("global-teacher-pin-input");
+      document.getElementById("global-teacher-pin-error").classList.add("hidden");
+      input.value = "";
+      box.classList.remove("hidden");
+      input.focus();
+    }
+
+    function closeGlobalTeacherPin() {
+      document.getElementById("global-teacher-pin-box").classList.add("hidden");
+      document.getElementById("global-teacher-pin-error").classList.add("hidden");
+    }
+
+    function verifyGlobalTeacherPin() {
+      const val = document.getElementById("global-teacher-pin-input").value.trim();
+      if (val === TEACHER_PIN) {
+        isTeacherUnlocked = true;
+        closeGlobalTeacherPin();
+        document.getElementById("btn-teacher-login").classList.add("hidden");
+        document.getElementById("unlocked-role-switch").classList.remove("hidden");
+        setAppMode("teacher");
+      } else {
+        document.getElementById("global-teacher-pin-error").classList.remove("hidden");
+      }
+    }
+
+    function setAppMode(mode) {
+      if (mode === "teacher" && !isTeacherUnlocked) {
+        requestTeacherAppMode();
+        return;
+      }
+      appMode = mode;
+      const isTeacher = mode === "teacher";
+      document.getElementById("app-mode-student").className = !isTeacher
+        ? "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white transition"
+        : "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
+      document.getElementById("app-mode-teacher").className = isTeacher
+        ? "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-500 text-slate-950 transition"
+        : "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
+      document.getElementById("teacher-preset-unlock-bar").classList.toggle("hidden", !isTeacher);
+      if (!isTeacher && !unlockedTabs[currentTab]) { currentTab = 1; }
+      renderPresetAccessUI();
+      renderTabAccessUI();
+    }
+
+    function syncPresetsToCloud() {
+      if (db) {
+        db.ref(`rooms/${currentRoom}/unlockedPresets`).set(unlockedPresets);
+      }
+    }
+
+    function listenPresetUnlockSync() {
+      if (!db) return;
+      db.ref(`rooms/${currentRoom}/unlockedPresets`).on("value", (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          unlockedPresets = {
+            1: !!val[1],
+            2: !!val[2],
+            3: !!val[3],
+            4: !!val[4]
+          };
+          renderPresetAccessUI();
+        }
+      });
+    }
+
+    function togglePresetUnlock(id) {
+      if (appMode !== "teacher" || !isTeacherUnlocked) return;
+      unlockedPresets[id] = !unlockedPresets[id];
+      syncPresetsToCloud();
+      renderPresetAccessUI();
+    }
+
+    function setAllPresetsUnlocked(state) {
+      if (appMode !== "teacher" || !isTeacherUnlocked) return;
+      unlockedPresets = { 1: !!state, 2: !!state, 3: !!state, 4: !!state };
+      syncPresetsToCloud();
+      renderPresetAccessUI();
+    }
+
+    function renderPresetAccessUI() {
+      const toggleGrid = document.getElementById("teacher-preset-toggles");
+      if (toggleGrid) {
+        toggleGrid.innerHTML = [1, 2, 3, 4].map(id => {
+          const meta = PRESET_META[id];
+          const isOpen = !!unlockedPresets[id];
+          return `
+            <button type="button" onclick="togglePresetUnlock(${id})" class="text-left p-3 rounded-xl border transition flex flex-col justify-between gap-2 ${
+              isOpen
+                ? "bg-emerald-950/40 border-emerald-500/60 hover:bg-emerald-950/60"
+                : "bg-slate-950/80 border-slate-700 hover:border-amber-400/60"
+            }">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold ${meta.colorClass}">${meta.title}</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full font-bold ${
+                  isOpen
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+                    : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
+                }">${isOpen ? "🔓 已解鎖" : "🔒 已鎖定"}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">${meta.desc}</div>
+              <div class="text-[11px] font-semibold ${isOpen ? "text-emerald-300" : "text-amber-300"}">
+                點擊可${isOpen ? "鎖定學生端" : "解鎖給學生端"}
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+
+      const isTeacherViewing = (appMode === "teacher" && isTeacherUnlocked);
+      [1, 2, 3, 4].forEach(id => {
+        const btn = document.getElementById(`preset-btn-${id}`);
+        const badge = document.getElementById(`preset-lock-badge-${id}`);
+        if (!btn || !badge) return;
+        const canUse = isTeacherViewing || !!unlockedPresets[id];
+
+        if (canUse) {
+          btn.disabled = false;
+          btn.className = "text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition cursor-pointer";
+          badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          badge.innerText = isTeacherViewing ? (unlockedPresets[id] ? "已解鎖" : "老師可用") : "已解鎖";
+        } else {
+          btn.disabled = true;
+          btn.className = "text-left p-2 rounded-lg bg-slate-950/70 border border-slate-800/80 opacity-55 cursor-not-allowed transition";
+          badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40";
+          badge.innerText = "🔒 未解鎖";
+        }
+      });
+    }
+
+    function loadPreset(id) {
+      const isTeacherViewing = (appMode === "teacher" && isTeacherUnlocked);
+      if (!isTeacherViewing && !unlockedPresets[id]) {
+        document.getElementById("ai-prompt-hint").innerHTML = `<span class="text-rose-300 font-bold">【例題 ${id} 尚未解鎖】</span>目前為「學生版」，例題 ${id} 仍由老師鎖定中，請等待老師解鎖後再載入。`;
+        return;
+      }
+      resetPackProgress();
+      document.getElementById('in-peel').value = 0;
+      if (id === 1) {
+        switchTab(1);
+        setLid(false);
+        document.getElementById('in-L').value = 22;
+        document.getElementById('in-W').value = 12;
+        document.getElementById('in-H').value = 11;
+        document.getElementById('in-T').value = 1;
+        updateModel();
+      } else if (id === 2) {
+        switchTab(1);
+        setLid(false);
+        document.getElementById('in-L').value = 14;
+        document.getElementById('in-W').value = 14;
+        document.getElementById('in-H').value = 14;
+        document.getElementById('in-T').value = 2;
+        updateModel();
+        document.getElementById('ai-prompt-hint').innerHTML = `<span class="text-amber-300 font-bold">【例題 2：無蓋正方體演示】</span>外部邊長 14 cm、壁厚 2 cm：底邊長、闊兩側各有壁厚，各減 2 次（14 − 2×2 = <b>10 cm</b>）；但因為<b>無蓋</b>，只有底部一層壁厚，高度只需減 1 次（14 − 2 = <b>12 cm</b>），容量為 10 × 10 × 12 = <b>1200 cm³</b>。`;
+      } else if (id === 3) {
+        switchTab(2);
+        setLid(false);
+        document.getElementById('in-L').value = 10;
+        document.getElementById('in-W').value = 7;
+        document.getElementById('in-H').value = 6;
+        document.getElementById('in-T').value = 0;
+        document.getElementById('pack-SL').value = 3;
+        document.getElementById('pack-SW').value = 2;
+        document.getElementById('pack-SH').value = 2;
+        boxRotationState = 0;
+        updateModel();
+        document.getElementById('ai-prompt-hint').innerHTML = `<span class="text-emerald-400 font-bold">【例題 3：盛載小長方體演示】</span>內部 10×7×6 cm 裝 3×2×2 cm 小長方體：長邊 10÷3 放 3 個（餘 1 cm）、闊邊 7÷2 放 3 個（餘 1 cm）、高邊 6÷2 放 3 層，共 3×3×3 = <b>27 個</b>。按「▶️ 自動裝入」或「🔄 旋轉擺放方向」觀察餘數空隙如何影響數量！`;
+      } else if (id === 4) {
+        switchTab(2);
+        setLid(false);
+        document.getElementById('in-L').value = 15;
+        document.getElementById('in-W').value = 10;
+        document.getElementById('in-H').value = 8;
+        document.getElementById('in-T').value = 0;
+        document.getElementById('pack-SL').value = 3;
+        document.getElementById('pack-SW').value = 3;
+        document.getElementById('pack-SH').value = 3;
+        boxRotationState = 0;
+        updateModel();
+        document.getElementById('ai-prompt-hint').innerHTML = `<span class="text-indigo-300 font-bold">【例題 4：盛載小正方體演示】</span>內部 15×10×8 cm 裝邊長 3 cm 正方體小盒：長邊 15÷3 = 5 個（剛好）、闊邊 10÷3 = 3 個（餘 1 cm）、高邊 8÷3 = 2 層（餘 2 cm），最多可放 5×3×2 = <b>30 個</b>。留意正方體小盒三邊相等，仍需逐邊取整數層數！`;
+      }
+    }
+
+    const TAB_META = {
+      1: { title: "分頁 1：容器厚度與內部容量", desc: "3D 厚度、剝離木板與內部容量推導" },
+      2: { title: "分頁 2：裝載小長方體模擬", desc: "小長方體分邊裝載、旋轉擺放與餘數空隙" },
+      3: { title: "分頁 3：即時檢測與 AI 診斷", desc: "課堂即時測驗作答與教師診斷報告" }
+    };
+    let unlockedTabs = { 1: true, 2: false, 3: false };
+
+    function syncTabsToCloud() {
+      if (db) {
+        db.ref(`rooms/${currentRoom}/unlockedTabs`).set(unlockedTabs);
+      }
+    }
+
+    function listenTabUnlockSync() {
+      if (!db) return;
+      db.ref(`rooms/${currentRoom}/unlockedTabs`).on("value", (snap) => {
+        const val = snap.val();
+        if (val && typeof val === "object") {
+          unlockedTabs = {
+            1: val[1] !== undefined ? !!val[1] : true,
+            2: !!val[2],
+            3: !!val[3]
+          };
+          if (!(appMode === "teacher" && isTeacherUnlocked) && !unlockedTabs[currentTab]) {
+            currentTab = 1;
+          }
+          renderTabAccessUI();
+        }
+      });
+    }
+
+    function toggleTabUnlock(tabId) {
+      if (appMode !== "teacher" || !isTeacherUnlocked) return;
+      unlockedTabs[tabId] = !unlockedTabs[tabId];
+      if (!unlockedTabs[1]) unlockedTabs[1] = true; // 保持分頁 1 作為起點
+      syncTabsToCloud();
+      renderTabAccessUI();
+    }
+
+    function setTabs23Unlocked(state) {
+      if (appMode !== "teacher" || !isTeacherUnlocked) return;
+      unlockedTabs = { 1: true, 2: !!state, 3: !!state };
+      syncTabsToCloud();
+      renderTabAccessUI();
+    }
+
+    function renderTabAccessUI() {
+      const isTeacherViewing = (appMode === "teacher" && isTeacherUnlocked);
+      const grid = document.getElementById("teacher-tab-toggles");
+      if (grid) {
+        grid.innerHTML = [1, 2, 3].map(id => {
+          const meta = TAB_META[id];
+          const isOpen = !!unlockedTabs[id];
+          return `
+            <button type="button" onclick="toggleTabUnlock(${id})" class="text-left p-2.5 rounded-xl border transition flex flex-col justify-between gap-1.5 ${
+              isOpen
+                ? "bg-emerald-950/35 border-emerald-500/60 hover:bg-emerald-950/55"
+                : "bg-slate-950/80 border-slate-700 hover:border-amber-400/60"
+            }">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-xs font-bold text-slate-100">${meta.title}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  isOpen
+                    ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+                    : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
+                }">${isOpen ? "🔓 已解鎖" : "🔒 已鎖定"}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">${meta.desc}</div>
+              <div class="text-[11px] font-semibold ${isOpen ? "text-emerald-300" : "text-amber-300"}">
+                點擊可${isOpen ? "鎖定學生端" : "解鎖給學生端"}
+              </div>
+            </button>
+          `;
+        }).join("");
+      }
+
+      [1, 2, 3].forEach(id => {
+        const btn = document.getElementById(`tab-btn-${id}`);
+        const badge = document.getElementById(`tab-lock-badge-${id}`);
+        if (!btn || !badge) return;
+        const canUse = isTeacherViewing || !!unlockedTabs[id];
+        const isActive = (currentTab === id);
+
+        if (canUse) {
+          btn.disabled = false;
+          btn.style.opacity = "1";
+          btn.style.cursor = "pointer";
+          if (isActive) {
+            btn.className = `tab-active-${id} px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5`;
+          } else {
+            btn.className = `tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5`;
+          }
+          badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40";
+          badge.innerText = isTeacherViewing ? (unlockedTabs[id] ? "已開放" : "老師可用") : "已開放";
+        } else {
+          btn.disabled = true;
+          btn.style.opacity = "0.55";
+          btn.style.cursor = "not-allowed";
+          btn.className = `tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5`;
+          badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-slate-900/80 text-rose-300 border border-rose-500/40";
+          badge.innerText = "🔒 已鎖定";
+        }
+      });
+    }
+
+    function switchTab(tab) {
+      const isTeacherViewing = (appMode === "teacher" && isTeacherUnlocked);
+      if (!isTeacherViewing && !unlockedTabs[tab]) {
+        const hint = document.getElementById("ai-prompt-hint");
+        if (hint) {
+          hint.innerHTML = `<span class="text-rose-300 font-bold">【分頁 ${tab} 尚未解鎖】</span>目前為「學生版」，分頁 ${tab} 仍由老師鎖定中，請等待老師解鎖後再進入。`;
+        }
+        return;
+      }
+      stopPackAnimation();
+      currentTab = tab;
+      document.getElementById('tab-btn-1').className = (tab === 1) ? "tab-active-1 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition" : "tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition";
+      document.getElementById('tab-btn-2').className = (tab === 2) ? "tab-active-2 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition" : "tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition";
+      document.getElementById('tab-btn-3').className = (tab === 3) ? "tab-active-3 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition" : "tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition";
+
+      if (tab === 3) {
+        document.getElementById('view-3d-wrapper').classList.add('hidden');
+        document.getElementById('view-quiz-wrapper').classList.remove('hidden');
+        switchQuizRole('student');
+        connectRoom();
+      } else {
+        document.getElementById('view-quiz-wrapper').classList.add('hidden');
+        document.getElementById('view-3d-wrapper').classList.remove('hidden');
+        document.getElementById('panel-tab-1').classList.toggle('hidden', tab !== 1);
+        document.getElementById('panel-tab-2').classList.toggle('hidden', tab !== 2);
+
+        if (tab === 1) {
+          document.getElementById('canvas-legend').innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-teal-400 inline-block"></span> 內部容量空間</span>
+          `;
+          document.getElementById('ai-prompt-hint').innerText = "慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的高度減了幾層厚度？";
+          document.getElementById('mantra-badge').innerText = hasLid ? "口訣：求內容量先減厚，有蓋減二" : "口訣：求內容量先減厚，無蓋一";
+        } else {
+          document.getElementById('canvas-legend').innerHTML = `
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span>
+            <span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-rose-500/70 border border-rose-400 inline-block"></span> 除不盡浪費空隙</span>
+          `;
+          document.getElementById('mantra-badge').innerText = "口訣：裝小盒要分邊除，餘數空間放不下";
+        }
+        updateModel();
+      }
+    }
+
+    function setLid(val) {
+      hasLid = val;
+      document.getElementById('btn-nolids').className = !val ? "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white" : "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
+      document.getElementById('btn-haslid').className = val ? "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white" : "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
+      if (currentTab === 1) {
+        document.getElementById('mantra-badge').innerText = val
+          ? "口訣：求內容量先減厚，有蓋減二"
+          : "口訣：求內容量先減厚，無蓋一";
+      }
+      updateModel();
+    }
+
+    function toggleXray() {
+      isXray = !isXray;
+      const btn = document.getElementById('btn-xray');
+      btn.innerText = isXray ? "👁️ X光透視：開" : "👁️ X光透視：關";
+      btn.className = isXray
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 transition";
+      updateModel();
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      document.getElementById('btn-labels').innerText = showLabels ? "尺寸標註：開" : "尺寸標註：關";
+      update2DLabels();
+    }
+
+    function rotateSmallBox() {
+      boxRotationState++;
+      updateModel();
+    }
+
+    function setCameraView(type) {
+      if (type === 'iso') camera.position.set(34, 26, 36);
+      if (type === 'front') camera.position.set(0, 2, 46);
+      if (type === 'top') camera.position.set(0, 48, 0.1);
+      controls.target.set(0, 0, 0);
+    }
+
+    // =========================================================================
+    // 3. 老師密碼驗證、主題切換、拖曳運算符號與 AI 錯誤診斷系統
+    // =========================================================================
+    function openTeacherLogin() {
+      const box = document.getElementById('teacher-pin-box');
+      const input = document.getElementById('teacher-pin-input');
+      document.getElementById('teacher-pin-error').classList.add('hidden');
+      input.value = "";
+      box.classList.remove('hidden');
+      input.focus();
+    }
+
+    function closeTeacherLogin() {
+      document.getElementById('teacher-pin-box').classList.add('hidden');
+      document.getElementById('teacher-pin-error').classList.add('hidden');
+    }
+
+    function verifyTeacherPin() {
+      const val = document.getElementById('teacher-pin-input').value.trim();
+      if (val === TEACHER_PIN) {
+        isTeacherUnlocked = true;
+        document.getElementById('teacher-pin-box').classList.add('hidden');
+        document.getElementById('teacher-pin-error').classList.add('hidden');
+        document.getElementById('btn-teacher-login').classList.add('hidden');
+        document.getElementById('unlocked-role-switch').classList.remove('hidden');
+        switchQuizRole('teacher');
+      } else {
+        document.getElementById('teacher-pin-error').classList.remove('hidden');
+      }
+    }
+
+    function lockTeacherMode() {
+      isTeacherUnlocked = false;
+      appMode = "student";
+      document.getElementById('unlocked-role-switch').classList.add('hidden');
+      document.getElementById('btn-teacher-login').classList.remove('hidden');
+      document.getElementById('teacher-preset-unlock-bar').classList.add('hidden');
+      document.getElementById('app-mode-student').className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white transition";
+      document.getElementById('app-mode-teacher').className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
+      if (!unlockedTabs[currentTab]) { currentTab = 1; }
+      renderPresetAccessUI();
+      renderTabAccessUI();
+      switchQuizRole('student');
+    }
+
+    function switchQuizRole(role) {
+      if (role === 'teacher' && !isTeacherUnlocked) {
+        role = 'student';
+      }
+      const isStu = role === 'student';
+      document.getElementById('quiz-student-view').classList.toggle('hidden', !isStu);
+      document.getElementById('quiz-teacher-view').classList.toggle('hidden', isStu);
+      if (isTeacherUnlocked) {
+        document.getElementById('role-btn-student').className = isStu ? "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white" : "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400";
+        document.getElementById('role-btn-teacher').className = !isStu ? "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white" : "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400";
+      }
+    }
+
+    function selectTopic(topic) {
+      activeQuizTopic = topic;
+      const isOpen = topic === 'open';
+      document.getElementById('topic-panel-open').classList.toggle('hidden', !isOpen);
+      document.getElementById('topic-panel-pack').classList.toggle('hidden', isOpen);
+      document.getElementById('topic-btn-open').className = isOpen
+        ? "px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-600 text-white border border-sky-400 shadow transition"
+        : "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition";
+      document.getElementById('topic-btn-pack').className = !isOpen
+        ? "px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white border border-emerald-400 shadow transition"
+        : "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition";
+      document.getElementById('stu-feedback').classList.add('hidden');
+    }
+
+    function dragOp(ev, op) {
+      ev.dataTransfer.setData("text/plain", op);
+      selectedOp = op;
+    }
+
+    function allowDrop(ev) {
+      ev.preventDefault();
+      ev.currentTarget.classList.add("drag-over");
+    }
+
+    function leaveDrop(ev) {
+      ev.currentTarget.classList.remove("drag-over");
+    }
+
+    function dropOp(ev, slotId) {
+      ev.preventDefault();
+      ev.currentTarget.classList.remove("drag-over");
+      const op = ev.dataTransfer.getData("text/plain") || selectedOp;
+      if (op) {
+        setSlotValue(slotId, op);
+      }
+    }
+
+    function pickOp(op) {
+      selectedOp = op;
+      const msg = `已選取符號「${op}」，請點擊數式中的 ? 格子放入`;
+      const h1 = document.getElementById("picked-op-hint");
+      const h2 = document.getElementById("picked-op-hint-pack");
+      if (h1) h1.innerText = msg;
+      if (h2) h2.innerText = msg;
+    }
+
+    function fillSlotWithPicked(slotId) {
+      if (selectedOp) {
+        setSlotValue(slotId, selectedOp);
+      } else if (slotState[slotId]) {
+        setSlotValue(slotId, "");
+      }
+    }
+
+    function setSlotValue(slotId, op) {
+      slotState[slotId] = op;
+      const el = document.getElementById(slotId);
+      if (!el) return;
+      if (op) {
+        el.innerText = op;
+        el.classList.add("filled");
+      } else {
+        el.innerText = "?";
+        el.classList.remove("filled");
+      }
+    }
+
+    function resetFormulaBuilder(topic) {
+      selectedOp = null;
+      document.getElementById("picked-op-hint").innerText = "";
+      document.getElementById("picked-op-hint-pack").innerText = "";
+      if (topic === "open") {
+        ["open_q3_n1", "open_q3_n2", "open_q3_ans_h", "open_q3_n3", "open_q3_n4", "open_q3_n5", "open_q3_ans_vol"].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        ["open_q3_op1", "open_q3_op2", "open_q3_op3"].forEach(s => setSlotValue(s, ""));
+        document.getElementById("open_q3_self_check").classList.add("hidden");
+      } else {
+        ["pack_q3_n1", "pack_q3_n2", "pack_q3_ans_layer", "pack_q3_n3", "pack_q3_n4", "pack_q3_n5", "pack_q3_ans_total"].forEach(id => {
+          document.getElementById(id).value = "";
+        });
+        ["pack_q3_op1", "pack_q3_op2", "pack_q3_op3"].forEach(s => setSlotValue(s, ""));
+        document.getElementById("pack_q3_self_check").classList.add("hidden");
+      }
+    }
+
+    function evaluateQ3(topic) {
+      if (topic === "open") {
+        const n1 = parseFloat(document.getElementById("open_q3_n1").value);
+        const op1 = slotState.open_q3_op1;
+        const n2 = parseFloat(document.getElementById("open_q3_n2").value);
+        const ansH = parseFloat(document.getElementById("open_q3_ans_h").value);
+
+        const n3 = parseFloat(document.getElementById("open_q3_n3").value);
+        const op2 = slotState.open_q3_op2;
+        const n4 = parseFloat(document.getElementById("open_q3_n4").value);
+        const op3 = slotState.open_q3_op3;
+        const n5 = parseFloat(document.getElementById("open_q3_n5").value);
+        const ansVol = parseFloat(document.getElementById("open_q3_ans_vol").value);
+
+        const hStepOk = (n1 === 16 && op1 === "−" && n2 === 2 && ansH === 14);
+        const volNums = [n3, n4, n5].sort((a, b) => a - b);
+        const volStepOk = (op2 === "×" && op3 === "×" && volNums[0] === 14 && volNums[1] === 16 && volNums[2] === 26 && ansVol === 5824);
+
+        const exprText = `${isNaN(n1) ? "?" : n1} ${op1 || "?"} ${isNaN(n2) ? "?" : n2} = ${isNaN(ansH) ? "?" : ansH}；${isNaN(n3) ? "?" : n3} ${op2 || "?"} ${isNaN(n4) ? "?" : n4} ${op3 || "?"} ${isNaN(n5) ? "?" : n5} = ${isNaN(ansVol) ? "?" : ansVol}`;
+
+        let feedback = "";
+        if (hStepOk && volStepOk) {
+          feedback = "✅ 第 3 題完全正確！無蓋水缸高減 1 層厚度（16 − 2 = 14 cm），內部容量 26 × 16 × 14 = 5824 cm³。";
+        } else {
+          const hints = [];
+          if (!hStepOk) {
+            hints.push("無蓋容器底有一層玻璃，高只需減 1 次厚度：16 − 2 = 14 cm。");
+          }
+          if (!volStepOk) {
+            hints.push("內部長 30 − 2×2 = 26 cm，內部闊 20 − 2×2 = 16 cm，內部高 14 cm；容量用連乘算式：26 × 16 × 14 = 5824 cm³。");
+          }
+          feedback = "⚠️ 尚未完全正確：" + hints.join(" ");
+        }
+
+        return {
+          complete: !isNaN(n1) && !!op1 && !isNaN(n2) && !isNaN(ansH) && !isNaN(n3) && !!op2 && !isNaN(n4) && !!op3 && !isNaN(n5) && !isNaN(ansVol),
+          correct: hStepOk && volStepOk,
+          hStepOk,
+          volStepOk,
+          exprText,
+          feedback
+        };
+      } else {
+        const n1 = parseFloat(document.getElementById("pack_q3_n1").value);
+        const op1 = slotState.pack_q3_op1;
+        const n2 = parseFloat(document.getElementById("pack_q3_n2").value);
+        const ansLayer = parseFloat(document.getElementById("pack_q3_ans_layer").value);
+
+        const n3 = parseFloat(document.getElementById("pack_q3_n3").value);
+        const op2 = slotState.pack_q3_op2;
+        const n4 = parseFloat(document.getElementById("pack_q3_n4").value);
+        const op3 = slotState.pack_q3_op3;
+        const n5 = parseFloat(document.getElementById("pack_q3_n5").value);
+        const ansTotal = parseFloat(document.getElementById("pack_q3_ans_total").value);
+
+        const layerStepOk = (n1 === 8 && op1 === "÷" && n2 === 3 && ansLayer === 2);
+        const multNums = [n3, n4, n5].sort((a, b) => a - b);
+        const totalStepOk = (op2 === "×" && op3 === "×" && multNums[0] === 2 && multNums[1] === 3 && multNums[2] === 5 && ansTotal === 30);
+
+        const exprText = `${isNaN(n1) ? "?" : n1} ${op1 || "?"} ${isNaN(n2) ? "?" : n2} = ${isNaN(ansLayer) ? "?" : ansLayer}；${isNaN(n3) ? "?" : n3} ${op2 || "?"} ${isNaN(n4) ? "?" : n4} ${op3 || "?"} ${isNaN(n5) ? "?" : n5} = ${isNaN(ansTotal) ? "?" : ansTotal}`;
+
+        let feedback = "";
+        if (layerStepOk && totalStepOk) {
+          feedback = "✅ 第 3 題完全正確！高邊 8 ÷ 3 = 2 層（餘 2 cm 放不下），長 5 個 × 闊 3 個 × 高 2 層 = 30 個。";
+        } else {
+          const hints = [];
+          if (!layerStepOk) {
+            hints.push("高邊用除法求整數層數：8 ÷ 3 = 2 層（餘 2 cm 放不下）。");
+          }
+          if (!totalStepOk) {
+            hints.push("長邊 15 ÷ 3 = 5 個，闊邊 10 ÷ 3 = 3 個（餘 1 cm），高邊 2 層；三邊個數相乘：5 × 3 × 2 = 30 個。");
+          }
+          feedback = "⚠️ 尚未完全正確：" + hints.join(" ");
+        }
+
+        return {
+          complete: !isNaN(n1) && !!op1 && !isNaN(n2) && !isNaN(ansLayer) && !isNaN(n3) && !!op2 && !isNaN(n4) && !!op3 && !isNaN(n5) && !isNaN(ansTotal),
+          correct: layerStepOk && totalStepOk,
+          layerStepOk,
+          totalStepOk,
+          exprText,
+          feedback
+        };
+      }
+    }
+
+    function checkTopicWork(topic) {
+      const res = evaluateQ3(topic);
+      const boxId = topic === "open" ? "open_q3_self_check" : "pack_q3_self_check";
+      const box = document.getElementById(boxId);
+      box.classList.remove("hidden");
+      box.className = res.correct
+        ? "text-xs rounded-lg px-3 py-2 border bg-emerald-950/70 border-emerald-500 text-emerald-200"
+        : "text-xs rounded-lg px-3 py-2 border bg-amber-950/70 border-amber-500 text-amber-200";
+      box.innerText = res.feedback;
+    }
+
+    function connectRoom() {
+      if (db) {
+        db.ref(`rooms/${currentRoom}`).off();
+        db.ref(`rooms/${currentRoom}`).on('value', (snap) => {
+          const val = snap.val() || {};
+          renderTeacherDashboard(Object.values(val));
+        });
+      } else {
+        renderTeacherDashboard(localSubmissions);
+      }
+    }
+
+    function submitStudentAnswer() {
+      const no = document.getElementById('stu-no').value.trim();
+      const topic = activeQuizTopic;
+      const q1Name = topic === "open" ? "open_q1" : "pack_q1";
+      const q2Name = topic === "open" ? "open_q2" : "pack_q2";
+      const ans1Key = topic === "open" ? "A" : "C";
+      const ans2Key = "B";
+
+      const q1 = document.querySelector(`input[name="${q1Name}"]:checked`)?.value;
+      const q2 = document.querySelector(`input[name="${q2Name}"]:checked`)?.value;
+      const q3Res = evaluateQ3(topic);
+
+      if (!no || !q1 || !q2 || !q3Res.complete) {
+        alert("請填寫班號，完成第 1、2 題選擇題，並填妥第 3 題的數字、運算符號與答案！");
+        return;
+      }
+
+      const topicLabel = topic === "open" ? "無蓋容器" : "盛載小長方體";
+      const record = {
+        no,
+        topic,
+        topicLabel,
+        q1,
+        q2,
+        q3Expr: q3Res.exprText,
+        q3Correct: q3Res.correct,
+        q3Detail: q3Res,
+        ts: Date.now()
+      };
+
+      if (db) {
+        db.ref(`rooms/${currentRoom}/${no}_${topic}`).set(record);
+      } else {
+        localSubmissions = localSubmissions.filter(s => !(s.no === no && s.topic === topic));
+        localSubmissions.push(record);
+        renderTeacherDashboard(localSubmissions);
+      }
+
+      const score = (q1 === ans1Key ? 1 : 0) + (q2 === ans2Key ? 1 : 0) + (q3Res.correct ? 1 : 0);
+      const fb = document.getElementById('stu-feedback');
+      fb.classList.remove('hidden');
+      fb.className = "mt-4 p-4 rounded-xl text-sm bg-emerald-900/50 border border-emerald-500 text-emerald-200 space-y-1.5";
+      fb.innerHTML = `
+        <div>✅ <b>${no}號</b>（${topicLabel}），你的作答已即時傳送至老師電腦！（自行核對得分：<b>${score}/3</b>）</div>
+        <div class="text-xs text-slate-200">• 第 1 題：你的選項 <b>${q1}</b>（正解 <b>${ans1Key}</b>）</div>
+        <div class="text-xs text-slate-200">• 第 2 題：你的選項 <b>${q2}</b>（正解 <b>${ans2Key}</b>）</div>
+        <div class="text-xs text-slate-200">• 第 3 題核對：${q3Res.feedback}</div>
+      `;
+    }
+
+    function simulate30Students() {
+      const batch = {};
+      for (let idx = 0; idx < 30; idx++) {
+        const no = String(idx + 1).padStart(2, '0');
+        const isOpen = idx % 2 === 0;
+        if (isOpen) {
+          const q1Choices = ['A', 'A', 'B', 'C', 'D'];
+          const q2Choices = ['B', 'B', 'A', 'C', 'D'];
+          const q1 = q1Choices[idx % q1Choices.length];
+          const q2 = q2Choices[(idx + 1) % q2Choices.length];
+          const q3Ok = idx % 3 !== 0;
+          const expr = q3Ok
+            ? "16 − 2 = 14；26 × 16 × 14 = 5824"
+            : "16 − 4 = 12；30 × 20 × 12 = 7200";
+          batch[`${no}_open`] = {
+            no,
+            topic: "open",
+            topicLabel: "無蓋容器",
+            q1,
+            q2,
+            q3Expr: expr,
+            q3Correct: q3Ok,
+            ts: Date.now()
+          };
+        } else {
+          const q1Choices = ['C', 'C', 'A', 'B', 'D'];
+          const q2Choices = ['B', 'B', 'A', 'C', 'D'];
+          const q1 = q1Choices[idx % q1Choices.length];
+          const q2 = q2Choices[(idx + 1) % q2Choices.length];
+          const q3Ok = idx % 3 !== 1;
+          const expr = q3Ok
+            ? "8 ÷ 3 = 2；5 × 3 × 2 = 30"
+            : "8 ÷ 3 = 2；15 × 10 × 8 = 1200";
+          batch[`${no}_pack`] = {
+            no,
+            topic: "pack",
+            topicLabel: "盛載小長方體",
+            q1,
+            q2,
+            q3Expr: expr,
+            q3Correct: q3Ok,
+            ts: Date.now()
+          };
+        }
+      }
+
+      if (db) {
+        db.ref(`rooms/${currentRoom}`).set(batch);
+      } else {
+        localSubmissions = Object.values(batch);
+        renderTeacherDashboard(localSubmissions);
+      }
+    }
+
+    function clearRoomData() {
+      if (db) {
+        db.ref(`rooms/${currentRoom}`).remove();
+      } else {
+        localSubmissions = [];
+        renderTeacherDashboard([]);
+      }
+    }
+
+    function jumpTo3DDemo(qNum) {
+      loadPreset(qNum);
+      document.getElementById('in-peel').value = 100;
+      isXray = true;
+      document.getElementById('btn-xray').innerText = "👁️ X光透視：開";
+      updateModel();
+    }
+
+    function renderTeacherDashboard(list) {
+      list.sort((a, b) => String(a.no).localeCompare(String(b.no), undefined, { numeric: true }));
+      const total = list.length;
+      document.getElementById('stat-total').innerText = `${total} 人次`;
+
+      if (total === 0) {
+        document.getElementById('stat-acc').innerText = "0%";
+        document.getElementById('student-table-body').innerHTML = "";
+        return;
+      }
+
+      let fullCorrect = 0;
+      let openB = [], openC = [], openD = [];
+      let packA = [], packB = [], q3WrongNos = [];
+
+      const tbody = document.getElementById('student-table-body');
+      tbody.innerHTML = "";
+
+      list.forEach(s => {
+        const labelNo = `${s.no}號`;
+        const topic = s.topic || "open";
+        const ans1 = topic === "open" ? "A" : "C";
+        const ans2 = topic === "open" ? "A" : "B";
+        const q3Ok = !!s.q3Correct;
+
+        const isAllOk = (s.q1 === ans1 && s.q2 === ans2 && q3Ok);
+        if (isAllOk) fullCorrect++;
+
+        if (topic === "open") {
+          if (s.q1 === "B") openB.push(labelNo);
+          if (s.q1 === "C") openC.push(labelNo);
+          if (s.q1 === "D") openD.push(labelNo);
+        } else {
+          if (s.q1 === "A") packA.push(labelNo);
+          if (s.q2 !== "B") packB.push(labelNo);
+        }
+        if (!q3Ok) q3WrongNos.push(labelNo);
+
+        let tag = "✅ 概念清晰";
+        if (topic === "open" && s.q1 === "B") tag = "⚠️ 無蓋誤減兩次高";
+        else if (topic === "open" && s.q1 === "D") tag = "🚨 完全忘記減厚度";
+        else if (topic === "pack" && s.q1 === "A") tag = "⚠️ 總體積直接除小體積";
+        else if (!q3Ok) tag = "⚠️ 第 3 題數式或計算需跟進";
+        else if (!isAllOk) tag = "⚠️ 部分題目需核對";
+
+        tbody.innerHTML += `
+          <tr>
+            <td class="py-2 px-3 font-mono font-bold">${labelNo}</td>
+            <td class="py-2 px-3 text-xs text-sky-300">${s.topicLabel || (topic === "open" ? "無蓋容器" : "盛載小長方體")}</td>
+            <td class="py-2 px-3 ${s.q1 === ans1 ? 'text-emerald-400' : 'text-rose-400 font-bold'}">${s.q1}</td>
+            <td class="py-2 px-3 ${s.q2 === ans2 ? 'text-emerald-400' : 'text-rose-400 font-bold'}">${s.q2}</td>
+            <td class="py-2 px-3 text-xs font-mono ${q3Ok ? 'text-emerald-300' : 'text-amber-300'}">${s.q3Expr || "-"}</td>
+            <td class="py-2 px-3 text-xs">${tag}</td>
+          </tr>
+        `;
+      });
+
+      document.getElementById('stat-acc').innerText = `${Math.round((fullCorrect / total) * 100)}%`;
+
+      document.getElementById('ai-diagnosis-box').innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+            <div class="font-bold text-sky-400 mb-1">無蓋容器高頻錯因：</div>
+            <div>• <b>高減兩次（選 B）：</b> ${openB.length} 人 ${openB.length ? `（${openB.slice(0,5).join('、')}等）` : ''}</div>
+            <div>• <b>長闊高只減一次（選 C）：</b> ${openC.length} 人</div>
+            <div>• <b>完全忘記減厚度（選 D）：</b> ${openD.length} 人</div>
+            <button onclick="jumpTo3DDemo(1)" class="mt-3 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+              🔍 在 3D 模型重現無蓋容器並開啟 X 光剝離演示
+            </button>
+          </div>
+          <div class="bg-slate-950/90 p-3.5 rounded-xl border border-slate-800">
+            <div class="font-bold text-emerald-400 mb-1">盛載小長方體與第 3 題跟進：</div>
+            <div>• <b>總體積直接除小體積（選 A）：</b> ${packA.length} 人 ${packA.length ? `（${packA.slice(0,5).join('、')}等）` : ''}</div>
+            <div>• <b>餘數空間迷思未釐清：</b> ${packB.length} 人</div>
+            <div>• <b>第 3 題數式／答案待核對：</b> ${q3WrongNos.length} 人 ${q3WrongNos.length ? `（${q3WrongNos.slice(0,5).join('、')}等）` : ''}</div>
+            <button onclick="jumpTo3DDemo(3)" class="mt-3 px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs">
+              🔍 在 3D 模型重現盛載小長方體演示
+            </button>
+          </div>
+        </div>
+        <div class="bg-sky-950/60 border border-sky-500/40 p-3 rounded-lg text-sky-200 text-xs">
+          <b>💡 AI 建議講解話術：</b>「無蓋容器高度只減一層厚度；而盛載小長方體時，要先分邊相除取整數，餘下太窄的空隙放不下完整小盒，所以不能直接用總容積除以小體積。」
+        </div>
+      `;
+    }
+
+    window.onload = () => {
+      init3D();
+      renderPresetAccessUI();
+      renderTabAccessUI();
+      listenPresetUnlockSync();
+      listenTabUnlockSync();
+    };
+  </script>
+</body>
+</html>
