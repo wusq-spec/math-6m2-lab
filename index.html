@@ -133,11 +133,14 @@
           <p class="text-xs text-slate-400 mt-0.5">點擊下方例題開關即可解鎖或鎖定學生版對應例題（支援 Firebase 全班同步與本機即時測試）。</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button type="button" id="btn-toggle-student-operate" onclick="toggleStudentCanOperate()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition">
+            🔒 學生操作：已鎖定（點擊開放）
+          </button>
           <button type="button" onclick="setAllPresetsUnlocked(true)" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-            🔓 全部解鎖（1～4）
+            🔓 例題全解鎖
           </button>
           <button type="button" onclick="setAllPresetsUnlocked(false)" class="px-3 py-1.5 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white text-xs font-bold transition">
-            🔒 全部鎖定
+            🔒 例題全鎖定
           </button>
           <button type="button" onclick="setAppMode('student')" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 text-xs font-bold transition">
             👀 預覽學生版
@@ -945,7 +948,7 @@
     }
 
     function playPackAnimation() {
-      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
+      if (!canMutateControls()) return;
       stopPackAnimation();
       const slider = document.getElementById('in-pack-progress');
       let p = parseInt(slider.value, 10);
@@ -983,6 +986,7 @@
     }
 
     let appMode = "student"; // 'student' | 'teacher'
+    let studentCanOperate = false; // 學生端是否允許操作 3D / 尺寸 / 裝載控制項（預設鎖定）
     const PRESET_META = {
       1: { title: "例題 1：無蓋木盒", desc: "22×12×11cm (厚1cm)", colorClass: "text-sky-400" },
       2: { title: "例題 2：無蓋正方體", desc: "14×14×14cm (厚2cm)", colorClass: "text-amber-400" },
@@ -1286,9 +1290,44 @@
       syncStudentInteractionLock();
     }
 
+    function canMutateControls() {
+      return (appMode === "teacher" && isTeacherUnlocked) || !!studentCanOperate;
+    }
+
+    function toggleStudentCanOperate() {
+      if (appMode !== "teacher" || !isTeacherUnlocked) return;
+      studentCanOperate = !studentCanOperate;
+      if (db) {
+        db.ref(`rooms/${currentRoom}/studentCanOperate`).set(studentCanOperate);
+      }
+      syncStudentInteractionLock();
+    }
+
+    function listenStudentOperateSync() {
+      if (!db) return;
+      db.ref(`rooms/${currentRoom}/studentCanOperate`).on("value", (snap) => {
+        if (snap.exists()) {
+          studentCanOperate = !!snap.val();
+          syncStudentInteractionLock();
+        }
+      });
+    }
+
     function syncStudentInteractionLock() {
       const isTeacherViewing = (appMode === "teacher" && isTeacherUnlocked);
-      const lockedForStudent = !isTeacherViewing;
+      const allowed = canMutateControls();
+      const lockedForStudent = !allowed;
+
+      const opBtn = document.getElementById("btn-toggle-student-operate");
+      if (opBtn) {
+        if (studentCanOperate) {
+          opBtn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition";
+          opBtn.innerText = "🔓 學生操作：已開放（點擊鎖定）";
+        } else {
+          opBtn.className = "px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition";
+          opBtn.innerText = "🔒 學生操作：已鎖定（點擊開放）";
+        }
+      }
 
       const controlIds = [
         "btn-xray",
@@ -1379,7 +1418,7 @@
     }
 
     function setLid(val) {
-      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
+      if (!canMutateControls()) return;
       hasLid = val;
       document.getElementById('btn-nolids').className = !val ? "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white" : "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
       document.getElementById('btn-haslid').className = val ? "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white" : "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
@@ -1392,7 +1431,7 @@
     }
 
     function toggleXray() {
-      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
+      if (!canMutateControls()) return;
       isXray = !isXray;
       const btn = document.getElementById('btn-xray');
       btn.innerText = isXray ? "👁️ X光透視：開" : "👁️ X光透視：關";
@@ -1403,14 +1442,14 @@
     }
 
     function toggleLabels() {
-      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
+      if (!canMutateControls()) return;
       showLabels = !showLabels;
       document.getElementById('btn-labels').innerText = showLabels ? "尺寸標註：開" : "尺寸標註：關";
       update2DLabels();
     }
 
     function rotateSmallBox() {
-      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
+      if (!canMutateControls()) return;
       boxRotationState++;
       updateModel();
     }
@@ -1456,6 +1495,8 @@
     function lockTeacherMode() {
       isTeacherUnlocked = false;
       appMode = "student";
+      closeGlobalTeacherPin();
+      closeTeacherLogin();
       document.getElementById('unlocked-role-switch').classList.add('hidden');
       document.getElementById('btn-teacher-login').classList.remove('hidden');
       document.getElementById('teacher-preset-unlock-bar').classList.add('hidden');
@@ -1463,7 +1504,17 @@
       document.getElementById('app-mode-teacher').className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
       renderPresetAccessUI();
       renderTabAccessUI();
+      syncStudentInteractionLock();
       switchQuizRole('student');
+      if (currentTab === 3 && !unlockedTabs[3]) {
+        const fallbackTab = [1, 2].find(t => unlockedTabs[t]) || 1;
+        if (unlockedTabs[fallbackTab]) {
+          switchTab(fallbackTab);
+        } else {
+          document.getElementById('view-quiz-wrapper').classList.add('hidden');
+          document.getElementById('view-3d-wrapper').classList.remove('hidden');
+        }
+      }
     }
 
     function switchQuizRole(role) {
@@ -1887,6 +1938,7 @@
       renderTabAccessUI();
       listenPresetUnlockSync();
       listenTabUnlockSync();
+      listenStudentOperateSync();
     };
   </script>
 </body>
