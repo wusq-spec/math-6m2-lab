@@ -164,6 +164,10 @@
     </div>
 
     <!-- ==================== 分頁 1 & 2 共用主版面 ==================== -->
+    <div id="student-readonly-banner" class="bg-rose-950/50 border border-rose-500/50 text-rose-200 px-4 py-2.5 rounded-xl text-xs md:text-sm flex flex-wrap items-center justify-between gap-2">
+      <span>🔒 <b>學生版唯讀鎖定中：</b>老師已鎖定學生端操作，目前無法調整容器尺寸、剝離木板、裝載小盒或更改設定；請等待老師解鎖或切換至「老師版」。</span>
+      <span class="text-[11px] px-2 py-0.5 rounded bg-rose-900/70 border border-rose-400/40 font-semibold">唯讀模式</span>
+    </div>
     <div id="view-3d-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
       
       <!-- 左側 3D 畫布與底部提問列 -->
@@ -941,6 +945,7 @@
     }
 
     function playPackAnimation() {
+      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
       stopPackAnimation();
       const slider = document.getElementById('in-pack-progress');
       let p = parseInt(slider.value, 10);
@@ -1122,6 +1127,7 @@
           badge.innerText = "🔒 未解鎖";
         }
       });
+      syncStudentInteractionLock();
     }
 
     function loadPreset(id) {
@@ -1277,6 +1283,55 @@
           badge.innerText = "🔒 已鎖定";
         }
       });
+      syncStudentInteractionLock();
+    }
+
+    function syncStudentInteractionLock() {
+      const isTeacherViewing = (appMode === "teacher" && isTeacherUnlocked);
+      const lockedForStudent = !isTeacherViewing;
+
+      const controlIds = [
+        "btn-xray",
+        "in-peel",
+        "btn-labels",
+        "btn-nolids",
+        "btn-haslid",
+        "in-L",
+        "in-W",
+        "in-H",
+        "in-T",
+        "btn-play-pack",
+        "pack-SL",
+        "pack-SW",
+        "pack-SH",
+        "in-pack-progress"
+      ];
+
+      controlIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.disabled = lockedForStudent;
+        el.style.pointerEvents = lockedForStudent ? "none" : "auto";
+        el.style.opacity = lockedForStudent ? "0.55" : "1";
+      });
+
+      document.querySelectorAll('#view-3d-wrapper button').forEach(btn => {
+        if (btn.id && btn.id.startsWith('preset-btn-')) return;
+        if (lockedForStudent) {
+          btn.disabled = true;
+          btn.style.pointerEvents = "none";
+          btn.style.opacity = "0.55";
+        } else {
+          btn.disabled = false;
+          btn.style.pointerEvents = "auto";
+          btn.style.opacity = "1";
+        }
+      });
+
+      const banner = document.getElementById("student-readonly-banner");
+      if (banner) {
+        banner.classList.toggle("hidden", !lockedForStudent);
+      }
     }
 
     function switchTab(tab) {
@@ -1324,6 +1379,7 @@
     }
 
     function setLid(val) {
+      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
       hasLid = val;
       document.getElementById('btn-nolids').className = !val ? "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white" : "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
       document.getElementById('btn-haslid').className = val ? "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white" : "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
@@ -1336,6 +1392,7 @@
     }
 
     function toggleXray() {
+      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
       isXray = !isXray;
       const btn = document.getElementById('btn-xray');
       btn.innerText = isXray ? "👁️ X光透視：開" : "👁️ X光透視：關";
@@ -1346,12 +1403,14 @@
     }
 
     function toggleLabels() {
+      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
       showLabels = !showLabels;
       document.getElementById('btn-labels').innerText = showLabels ? "尺寸標註：開" : "尺寸標註：關";
       update2DLabels();
     }
 
     function rotateSmallBox() {
+      if (!(appMode === 'teacher' && isTeacherUnlocked)) return;
       boxRotationState++;
       updateModel();
     }
