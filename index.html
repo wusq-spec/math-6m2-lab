@@ -94,7 +94,7 @@
       <div class="flex flex-wrap gap-2">
         <button onclick="switchTab(1)" id="tab-btn-1" class="tab-active-1 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>1. 容器厚度與內部容量</span>
-          <span id="tab-lock-badge-1" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40">已開放</span>
+          <span id="tab-lock-badge-1" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-900/80 text-rose-300 border border-rose-500/40">🔒 已鎖定</span>
         </button>
         <button onclick="switchTab(2)" id="tab-btn-2" class="tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>2. 裝載小長方體模擬</span>
@@ -149,13 +149,13 @@
 
       <div class="mt-3.5 pt-3.5 border-t border-slate-800/90">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（分頁 1 預設開放；分頁 2、3 預設鎖定）</span>
+          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（分頁 1、2、3 預設全部鎖定）</span>
           <div class="flex gap-2">
-            <button type="button" onclick="setTabs23Unlocked(true)" class="px-2.5 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
-              🔓 解鎖分頁 2 & 3
+            <button type="button" onclick="setAllTabsUnlocked(true)" class="px-2.5 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
+              🔓 全部解鎖（1～3）
             </button>
-            <button type="button" onclick="setTabs23Unlocked(false)" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold transition">
-              🔒 鎖定分頁 2 & 3
+            <button type="button" onclick="setAllTabsUnlocked(false)" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold transition">
+              🔒 全部鎖定（1～3）
             </button>
           </div>
         </div>
@@ -1034,7 +1034,6 @@
         ? "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-500 text-slate-950 transition"
         : "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
       document.getElementById("teacher-preset-unlock-bar").classList.toggle("hidden", !isTeacher);
-      if (!isTeacher && !unlockedTabs[currentTab]) { currentTab = 1; }
       renderPresetAccessUI();
       renderTabAccessUI();
     }
@@ -1184,7 +1183,7 @@
       2: { title: "分頁 2：裝載小長方體模擬", desc: "小長方體分邊裝載、旋轉擺放與餘數空隙" },
       3: { title: "分頁 3：即時檢測與 AI 診斷", desc: "課堂即時測驗作答與教師診斷報告" }
     };
-    let unlockedTabs = { 1: true, 2: false, 3: false };
+    let unlockedTabs = { 1: false, 2: false, 3: false };
 
     function syncTabsToCloud() {
       if (db) {
@@ -1198,13 +1197,10 @@
         const val = snap.val();
         if (val && typeof val === "object") {
           unlockedTabs = {
-            1: val[1] !== undefined ? !!val[1] : true,
+            1: !!val[1],
             2: !!val[2],
             3: !!val[3]
           };
-          if (!(appMode === "teacher" && isTeacherUnlocked) && !unlockedTabs[currentTab]) {
-            currentTab = 1;
-          }
           renderTabAccessUI();
         }
       });
@@ -1213,14 +1209,13 @@
     function toggleTabUnlock(tabId) {
       if (appMode !== "teacher" || !isTeacherUnlocked) return;
       unlockedTabs[tabId] = !unlockedTabs[tabId];
-      if (!unlockedTabs[1]) unlockedTabs[1] = true; // 保持分頁 1 作為起點
       syncTabsToCloud();
       renderTabAccessUI();
     }
 
-    function setTabs23Unlocked(state) {
+    function setAllTabsUnlocked(state) {
       if (appMode !== "teacher" || !isTeacherUnlocked) return;
-      unlockedTabs = { 1: true, 2: !!state, 3: !!state };
+      unlockedTabs = { 1: !!state, 2: !!state, 3: !!state };
       syncTabsToCloud();
       renderTabAccessUI();
     }
@@ -1272,7 +1267,7 @@
             btn.className = `tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5`;
           }
           badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-200 border border-emerald-400/40";
-          badge.innerText = isTeacherViewing ? (unlockedTabs[id] ? "已開放" : "老師可用") : "已開放";
+          badge.innerText = isTeacherViewing ? (unlockedTabs[id] ? "🔓 已解鎖" : "老師可用") : "🔓 已解鎖";
         } else {
           btn.disabled = true;
           btn.style.opacity = "0.55";
@@ -1407,7 +1402,6 @@
       document.getElementById('teacher-preset-unlock-bar').classList.add('hidden');
       document.getElementById('app-mode-student').className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white transition";
       document.getElementById('app-mode-teacher').className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
-      if (!unlockedTabs[currentTab]) { currentTab = 1; }
       renderPresetAccessUI();
       renderTabAccessUI();
       switchQuizRole('student');
