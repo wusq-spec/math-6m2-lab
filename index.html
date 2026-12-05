@@ -7,9 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <!-- Firebase SDK (用於全班 30 人跨平板即時同步) -->
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <!-- Ably Realtime SDK (用於全班跨平板即時同步，免 Firebase 額度) -->
+  <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
   <style>
     body { font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif; background-color: #0b1120; color: #f8fafc; }
     #canvas-container { width: 100%; height: 470px; border-radius: 0.85rem; overflow: hidden; position: relative; background: radial-gradient(circle at center, #162238 0%, #070b14 100%); }
@@ -74,7 +73,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-lg md:text-xl font-bold text-white tracking-wide">小六數學：容量和體積 3D 實驗室</h1>
           <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-semibold">AI 視覺化教學</span>
-          <span id="conn-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">本機演示模式</span>
+          <span id="conn-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">本機模式（未填 Ably Key）</span>
         </div>
         <p class="text-xs text-slate-400 mt-0.5">學習單位 6M2：有厚度容器內部容量・小長方體裝載空間優化</p>
       </div>
@@ -113,7 +112,7 @@
     <!-- 全域老師版密碼驗證列 -->
     <div id="global-teacher-pin-box" class="hidden max-w-md mx-auto w-full bg-[#131c2e] p-5 rounded-2xl border border-amber-500/40 shadow-xl">
       <h3 class="text-base font-bold text-amber-400 mb-2">🔐 切換至「老師版」密碼驗證</h3>
-      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可一鍵解鎖或鎖定學生版的例題 1～4。</p>
+      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可一鍵解鎖或鎖定學生版的例題 1～4 與分頁。</p>
       <div class="flex gap-2">
         <input type="password" id="global-teacher-pin-input" inputmode="numeric" maxlength="10" placeholder="輸入教師密碼" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono tracking-widest" onkeydown="if(event.key==='Enter') verifyGlobalTeacherPin()">
         <button onclick="verifyGlobalTeacherPin()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">解鎖老師版</button>
@@ -122,16 +121,16 @@
       <div id="global-teacher-pin-error" class="hidden text-xs text-rose-400 mt-2">密碼錯誤，請重新輸入。</div>
     </div>
 
-    <!-- 老師版專屬控制台：一鍵解鎖 / 鎖定學生版例題 1, 2, 3, 4 -->
+    <!-- 老師版專屬控制台：一鍵解鎖 / 鎖定學生版例題 1, 2, 3, 4 與分頁 -->
     <div id="teacher-preset-unlock-bar" class="hidden bg-gradient-to-r from-[#17223b] via-[#131c2e] to-[#17223b] p-4 rounded-2xl border border-amber-500/50 shadow-lg">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-sm font-bold text-amber-300">👩‍🏫 老師版控制中心：學生版操作與題目權限管理</span>
-            <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">即時同步學生版</span>
+            <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Ably 即時同步學生版</span>
             <span id="teacher-student-op-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 font-bold">學生端目前：唯讀鎖定中</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">點選「🔓 開放學生控制」後，切回「學生版」即可直接操作 3D 滑桿、厚度／蓋子、小盒裝載與例題；點選「🔒 鎖定學生控制」則恢復學生唯讀。</p>
+          <p class="text-xs text-slate-400 mt-0.5">點選「🔓 開放學生控制」後，學生平板即可直接操作 3D 滑桿、厚度／蓋子、小盒裝載與例題；點選「🔒 鎖定學生控制」則恢復學生唯讀。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="btn-toggle-student-operate" onclick="toggleStudentCanOperate()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition">
@@ -219,7 +218,7 @@
               <span>💡 AI 課堂互動提問與迷思診斷</span>
             </div>
             <span id="mantra-badge" class="text-xs px-3 py-1 rounded-full bg-sky-950 text-sky-300 border border-sky-700/60 font-bold">
-              口訣：求內容量先減厚，無蓋一
+              口訣：求內容量先減厚，無蓋減一層高
             </span>
           </div>
           <p id="ai-prompt-hint" class="text-xs md:text-sm text-slate-200 leading-relaxed">
@@ -360,7 +359,7 @@
           <span class="bg-slate-950 border border-sky-500/70 rounded-lg px-3.5 py-1.5 text-sky-300 font-mono font-bold text-lg tracking-wider">6A</span>
         </div>
 
-        <!-- 老師端受密碼 0311 保護，未解鎖前學生端不顯示教師切換按鈕 -->
+        <!-- 老師端受密碼 0311 保護 -->
         <div id="teacher-auth-controls" class="flex items-center gap-2">
           <button onclick="openTeacherLogin()" id="btn-teacher-login" class="px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 transition">
             🔐 老師登入
@@ -373,7 +372,7 @@
         </div>
       </div>
 
-      <!-- 老師密碼輸入提示列（點擊「老師登入」後展開） -->
+      <!-- 老師密碼輸入提示列 -->
       <div id="teacher-pin-box" class="hidden max-w-md mx-auto w-full bg-[#131c2e] p-5 rounded-2xl border border-amber-500/40 shadow-xl">
         <h3 class="text-base font-bold text-amber-400 mb-2">🔐 教師診斷報告密碼驗證</h3>
         <p class="text-xs text-slate-400 mb-3">請輸入教師密碼以查看全班作答統計與 AI 診斷報告。</p>
@@ -638,18 +637,20 @@
 
   <script>
     // =========================================================================
-    // 1. Firebase 雲端即時連線設定
+    // 1. Ably Realtime 跨平板即時同步設定（取代 Firebase，零 Firebase 額度耗盡）
+    // 請將下方 ABLY_API_KEY 替換為你在 Ably Dashboard 取得的可發布/訂閱 Key
+    // （建議使用包含 publish & subscribe 權限的 Root Key 或測試 Key）
     // =========================================================================
-    const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDTMMnyZy_N7Wp_jR6Hk9HKDpfAKk3hqaQ",
-      authDomain: "math-6m2-95ef6.firebaseapp.com",
-      databaseURL: "https://math-6m2-95ef6-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "math-6m2-95ef6"
-    };
-
+    const ABLY_API_KEY = "nEekfQ.j1CLDA:9QCygayblz0lieHFGkeVZ0VoUPMcRdVF2olyJ6PVhdY"; // 例："xxxx.yyyy:zzzz"
+    const currentRoom = "6A";
     const TEACHER_PIN = "0311";
+    const STORAGE_KEY_STATE = "math6m2_ably_state_" + currentRoom;
+    const STORAGE_KEY_SUBS = "math6m2_ably_subs_" + currentRoom;
+
     let isTeacherUnlocked = false;
-    let activeQuizTopic = "open"; // 'open' 無蓋容器 | 'pack' 盛載小長方體
+    let appMode = "student"; // 'student' | 'teacher'
+    let activeQuizRole = "student"; // 'student' | 'teacher'
+    let activeQuizTopic = "open"; // 'open' | 'pack'
     let selectedOp = null;
 
     const slotState = {
@@ -661,19 +662,419 @@
       pack_q3_op3: ""
     };
 
-    let db = null;
-    const currentRoom = "6A";
-    let localSubmissions = [];
+    const PRESET_META = {
+      1: { title: "例題 1：無蓋木盒", sub: "22×12×11cm (厚1cm)" },
+      2: { title: "例題 2：無蓋正方體", sub: "14×14×14cm (厚2cm)" },
+      3: { title: "例題 3：盛載小長方體", sub: "內10×7×6 裝 3×2×2" },
+      4: { title: "例題 4：盛載小正方體", sub: "內15×10×8 裝 3×3×3" }
+    };
 
-    if (FIREBASE_CONFIG.databaseURL) {
-      firebase.initializeApp(FIREBASE_CONFIG);
-      db = firebase.database();
-      document.getElementById('conn-badge').innerText = "☁️ 雲端即時連線中";
-      document.getElementById('conn-badge').className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+    const TAB_META = {
+      1: { title: "分頁 1：容器厚度與內部容量", sub: "3D 厚度、剝離木板與內部容量推導" },
+      2: { title: "分頁 2：裝載小長方體模擬", sub: "小長方體分步裝載、旋轉擺放與剩餘空間" },
+      3: { title: "分頁 3：即時檢測與 AI 診斷", sub: "課堂即時測驗作答與教師診斷報告" }
+    };
+
+    let roomControlState = {
+      studentCanOperate: false,
+      unlockedPresets: { 1: true, 2: false, 3: false, 4: false },
+      unlockedTabs: { 1: false, 2: false, 3: false }
+    };
+
+    let localSubmissions = [];
+    let ablyRealtime = null;
+    let ablyChannel = null;
+    const clientId = "client_" + Math.random().toString(36).slice(2, 10);
+
+    function loadPersistedLocalData() {
+      try {
+        const savedState = localStorage.getItem(STORAGE_KEY_STATE);
+        if (savedState) {
+          const parsed = JSON.parse(savedState);
+          roomControlState.studentCanOperate = !!parsed.studentCanOperate;
+          if (parsed.unlockedPresets) {
+            roomControlState.unlockedPresets = {
+              1: !!parsed.unlockedPresets[1],
+              2: !!parsed.unlockedPresets[2],
+              3: !!parsed.unlockedPresets[3],
+              4: !!parsed.unlockedPresets[4]
+            };
+          }
+          if (parsed.unlockedTabs) {
+            roomControlState.unlockedTabs = {
+              1: !!parsed.unlockedTabs[1],
+              2: !!parsed.unlockedTabs[2],
+              3: !!parsed.unlockedTabs[3]
+            };
+          }
+        }
+      } catch (e) {
+        console.warn("讀取本機權限狀態失敗：", e);
+      }
+
+      try {
+        const savedSubs = localStorage.getItem(STORAGE_KEY_SUBS);
+        if (savedSubs) {
+          const arr = JSON.parse(savedSubs);
+          if (Array.isArray(arr)) localSubmissions = arr;
+        }
+      } catch (e) {
+        console.warn("讀取本機作答紀錄失敗：", e);
+      }
+    }
+
+    function savePersistedLocalData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_STATE, JSON.stringify(roomControlState));
+        localStorage.setItem(STORAGE_KEY_SUBS, JSON.stringify(localSubmissions));
+      } catch (e) {
+        console.warn("儲存本機資料失敗：", e);
+      }
+    }
+
+    function setConnectionBadge(text, mode) {
+      const badge = document.getElementById("conn-badge");
+      if (!badge) return;
+      badge.innerText = text;
+      if (mode === "connected") {
+        badge.className = "text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+      } else if (mode === "warning") {
+        badge.className = "text-xs px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40";
+      } else if (mode === "error") {
+        badge.className = "text-xs px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40";
+      } else {
+        badge.className = "text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700";
+      }
+    }
+
+    function initAblySync() {
+      if (!ABLY_API_KEY || !window.Ably) {
+        setConnectionBadge("本機模式（未填 Ably Key）", "neutral");
+        return;
+      }
+
+      try {
+        ablyRealtime = new Ably.Realtime({
+          key: ABLY_API_KEY,
+          clientId: clientId
+        });
+
+        ablyRealtime.connection.on("connected", () => {
+          setConnectionBadge("⚡ Ably 雲端已連線", "connected");
+          // 連線後若目前是老師版，主動廣播一次最新狀態給新加入的平板
+          if (appMode === "teacher" && ablyChannel) {
+            ablyChannel.publish("state_sync", {
+              sender: clientId,
+              state: roomControlState,
+              ts: Date.now()
+            });
+          }
+        });
+
+        ablyRealtime.connection.on("disconnected", () => {
+          setConnectionBadge("⚠️ Ably 連線中斷", "warning");
+        });
+
+        ablyRealtime.connection.on("failed", () => {
+          setConnectionBadge("🚫 Ably 連線失敗（檢查 Key）", "error");
+        });
+
+        ablyChannel = ablyRealtime.channels.get("math-6m2-room-" + currentRoom);
+
+        // 監聽狀態同步（老師端解鎖/鎖定操作、例題、分頁）
+        ablyChannel.subscribe("state_sync", (msg) => {
+          if (!msg.data || !msg.data.state) return;
+          if (msg.data.sender === clientId) return;
+          const s = msg.data.state;
+          roomControlState.studentCanOperate = !!s.studentCanOperate;
+          if (s.unlockedPresets) {
+            roomControlState.unlockedPresets = {
+              1: !!s.unlockedPresets[1],
+              2: !!s.unlockedPresets[2],
+              3: !!s.unlockedPresets[3],
+              4: !!s.unlockedPresets[4]
+            };
+          }
+          if (s.unlockedTabs) {
+            roomControlState.unlockedTabs = {
+              1: !!s.unlockedTabs[1],
+              2: !!s.unlockedTabs[2],
+              3: !!s.unlockedTabs[3]
+            };
+          }
+          savePersistedLocalData();
+          applyControlStateToUI();
+        });
+
+        // 新裝置剛打開時，可請求老師端目前狀態
+        ablyChannel.subscribe("request_state", (msg) => {
+          if (!msg.data || msg.data.sender === clientId) return;
+          if (appMode === "teacher" && isTeacherUnlocked) {
+            ablyChannel.publish("state_sync", {
+              sender: clientId,
+              state: roomControlState,
+              ts: Date.now()
+            });
+          }
+        });
+
+        // 監聽學生提交作答
+        ablyChannel.subscribe("student_submit", (msg) => {
+          if (!msg.data || !msg.data.submission) return;
+          upsertSubmission(msg.data.submission, false);
+        });
+
+        // 監聽老師清空本房間資料
+        ablyChannel.subscribe("clear_room", (msg) => {
+          if (!msg.data || msg.data.sender === clientId) return;
+          localSubmissions = [];
+          savePersistedLocalData();
+          renderTeacherReport();
+        });
+
+        ablyChannel.publish("request_state", { sender: clientId, ts: Date.now() });
+      } catch (err) {
+        console.error("初始化 Ably 失敗：", err);
+        setConnectionBadge("🚫 Ably 初始化錯誤", "error");
+      }
+    }
+
+    function publishControlState() {
+      savePersistedLocalData();
+      applyControlStateToUI();
+      if (ablyChannel && ablyRealtime && ablyRealtime.connection.state === "connected") {
+        ablyChannel.publish("state_sync", {
+          sender: clientId,
+          state: roomControlState,
+          ts: Date.now()
+        });
+      }
     }
 
     // =========================================================================
-    // 2. Three.js 3D 場景與連續剝離木板控制
+    // 2. 老師版 / 學生版權限、分頁與例題鎖定控制
+    // =========================================================================
+    function isStudentInteractive() {
+      if (appMode === "teacher" && isTeacherUnlocked) return true;
+      return !!roomControlState.studentCanOperate;
+    }
+
+    function setAppMode(mode) {
+      if (mode === "teacher" && !isTeacherUnlocked) {
+        requestTeacherAppMode();
+        return;
+      }
+      appMode = mode;
+      document.getElementById("global-teacher-pin-box").classList.add("hidden");
+      applyControlStateToUI();
+    }
+
+    function requestTeacherAppMode() {
+      if (isTeacherUnlocked) {
+        setAppMode("teacher");
+        return;
+      }
+      document.getElementById("global-teacher-pin-box").classList.remove("hidden");
+      document.getElementById("global-teacher-pin-input").value = "";
+      document.getElementById("global-teacher-pin-error").classList.add("hidden");
+      document.getElementById("global-teacher-pin-input").focus();
+    }
+
+    function closeGlobalTeacherPin() {
+      document.getElementById("global-teacher-pin-box").classList.add("hidden");
+      document.getElementById("global-teacher-pin-error").classList.add("hidden");
+    }
+
+    function verifyGlobalTeacherPin() {
+      const pin = document.getElementById("global-teacher-pin-input").value.trim();
+      if (pin === TEACHER_PIN) {
+        isTeacherUnlocked = true;
+        appMode = "teacher";
+        activeQuizRole = "teacher";
+        document.getElementById("global-teacher-pin-box").classList.add("hidden");
+        document.getElementById("global-teacher-pin-error").classList.add("hidden");
+        applyControlStateToUI();
+        renderTeacherReport();
+      } else {
+        document.getElementById("global-teacher-pin-error").classList.remove("hidden");
+      }
+    }
+
+    function toggleStudentCanOperate() {
+      roomControlState.studentCanOperate = !roomControlState.studentCanOperate;
+      publishControlState();
+    }
+
+    function togglePresetUnlock(id) {
+      roomControlState.unlockedPresets[id] = !roomControlState.unlockedPresets[id];
+      publishControlState();
+    }
+
+    function setAllPresetsUnlocked(unlocked) {
+      roomControlState.unlockedPresets = { 1: unlocked, 2: unlocked, 3: unlocked, 4: unlocked };
+      publishControlState();
+    }
+
+    function toggleTabUnlock(id) {
+      roomControlState.unlockedTabs[id] = !roomControlState.unlockedTabs[id];
+      publishControlState();
+    }
+
+    function setAllTabsUnlocked(unlocked) {
+      roomControlState.unlockedTabs = { 1: unlocked, 2: unlocked, 3: unlocked };
+      publishControlState();
+    }
+
+    function renderTeacherControlCards() {
+      const presetWrap = document.getElementById("teacher-preset-toggles");
+      presetWrap.innerHTML = [1, 2, 3, 4].map(id => {
+        const unlocked = !!roomControlState.unlockedPresets[id];
+        const meta = PRESET_META[id];
+        return `
+          <button type="button" onclick="togglePresetUnlock(${id})" class="text-left p-2.5 rounded-xl border transition ${
+            unlocked
+              ? "bg-emerald-950/45 border-emerald-500/60 hover:bg-emerald-900/40"
+              : "bg-slate-900/90 border-slate-700 hover:bg-slate-800"
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold ${unlocked ? "text-emerald-300" : "text-slate-300"}">${meta.title}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                unlocked
+                  ? "bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"
+                  : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
+              }">${unlocked ? "已解鎖" : "🔒 已鎖定"}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${meta.sub}</div>
+            <div class="text-[10px] mt-1 ${unlocked ? "text-emerald-400" : "text-amber-300"}">
+              ${unlocked ? "點擊可鎖定學生端" : "點擊可解鎖給學生端"}
+            </div>
+          </button>
+        `;
+      }).join("");
+
+      const tabWrap = document.getElementById("teacher-tab-toggles");
+      tabWrap.innerHTML = [1, 2, 3].map(id => {
+        const unlocked = !!roomControlState.unlockedTabs[id];
+        const meta = TAB_META[id];
+        return `
+          <button type="button" onclick="toggleTabUnlock(${id})" class="text-left p-2.5 rounded-xl border transition ${
+            unlocked
+              ? "bg-sky-950/45 border-sky-500/60 hover:bg-sky-900/40"
+              : "bg-slate-900/90 border-slate-700 hover:bg-slate-800"
+          }">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-xs font-bold ${unlocked ? "text-sky-300" : "text-slate-300"}">${meta.title}</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded font-bold ${
+                unlocked
+                  ? "bg-sky-500/20 text-sky-300 border border-sky-400/40"
+                  : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
+              }">${unlocked ? "已解鎖" : "🔒 已鎖定"}</span>
+            </div>
+            <div class="text-[11px] text-slate-400 mt-0.5">${meta.sub}</div>
+            <div class="text-[10px] mt-1 ${unlocked ? "text-sky-400" : "text-amber-300"}">
+              ${unlocked ? "點擊可鎖定學生端" : "點擊可解鎖給學生端"}
+            </div>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function applyControlStateToUI() {
+      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
+      const canOperate = isStudentInteractive();
+
+      const btnStudent = document.getElementById("app-mode-student");
+      const btnTeacher = document.getElementById("app-mode-teacher");
+      if (!isTeacherView) {
+        btnStudent.className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white transition";
+        btnTeacher.className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-amber-300 transition";
+      } else {
+        btnTeacher.className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-500 text-slate-950 transition";
+        btnStudent.className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-sky-300 transition";
+      }
+
+      document.getElementById("teacher-preset-unlock-bar").classList.toggle("hidden", !isTeacherView);
+      if (isTeacherView) {
+        renderTeacherControlCards();
+        const opStatus = document.getElementById("teacher-student-op-status");
+        const opBtn = document.getElementById("btn-toggle-student-operate");
+        if (roomControlState.studentCanOperate) {
+          opStatus.innerText = "學生端目前：已開放操作";
+          opStatus.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 font-bold";
+          opBtn.innerText = "🔓 學生操作：已開放（點擊鎖定）";
+          opBtn.className = "px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition";
+        } else {
+          opStatus.innerText = "學生端目前：唯讀鎖定中";
+          opStatus.className = "text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 font-bold";
+          opBtn.innerText = "🔒 學生操作：已鎖定（點擊開放）";
+          opBtn.className = "px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition";
+        }
+      }
+
+      // 學生唯讀橫幅
+      const banner = document.getElementById("student-readonly-banner");
+      banner.classList.toggle("hidden", isTeacherView || canOperate);
+
+      // 分頁鎖定徽章與可用性
+      [1, 2, 3].forEach(t => {
+        const badge = document.getElementById("tab-lock-badge-" + t);
+        const btn = document.getElementById("tab-btn-" + t);
+        const tabUnlocked = isTeacherView || !!roomControlState.unlockedTabs[t];
+        if (badge) {
+          if (tabUnlocked) {
+            badge.innerText = isTeacherView ? "老師可用" : "已解鎖";
+            badge.className = "text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          } else {
+            badge.innerText = "🔒 已鎖定";
+            badge.className = "text-[10px] px-1.5 py-0.2 rounded bg-slate-900/80 text-rose-300 border border-rose-500/40";
+          }
+        }
+        if (btn) {
+          btn.disabled = !tabUnlocked;
+          btn.classList.toggle("opacity-60", !tabUnlocked);
+          btn.classList.toggle("cursor-not-allowed", !tabUnlocked);
+        }
+      });
+
+      // 若目前所在分頁被老師鎖定（且非老師視圖），自動切到第一個已解鎖分頁或分頁 1
+      if (!isTeacherView && !roomControlState.unlockedTabs[currentTab]) {
+        const firstUnlocked = [1, 2, 3].find(t => roomControlState.unlockedTabs[t]);
+        if (firstUnlocked) {
+          switchTab(firstUnlocked, true);
+        }
+      }
+
+      // 例題 1～4 徽章
+      [1, 2, 3, 4].forEach(p => {
+        const badge = document.getElementById("preset-lock-badge-" + p);
+        const pUnlocked = isTeacherView || !!roomControlState.unlockedPresets[p];
+        if (badge) {
+          if (pUnlocked) {
+            badge.innerText = isTeacherView ? "老師可用" : "已解鎖";
+            badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
+          } else {
+            badge.innerText = "🔒 未解鎖";
+            badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40";
+          }
+        }
+      });
+
+      // 3D 控制項唯讀鎖定
+      const interactiveIds = [
+        "in-peel", "in-L", "in-W", "in-H", "in-T",
+        "btn-nolids", "btn-haslid", "btn-play-pack",
+        "pack-SL", "pack-SW", "pack-SH", "in-pack-progress"
+      ];
+      interactiveIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = !canOperate;
+      });
+      const rotateBtn = document.querySelector('button[onclick="rotateSmallBox()"]');
+      if (rotateBtn) rotateBtn.disabled = !canOperate;
+    }
+
+    // =========================================================================
+    // 3. Three.js 3D 場景與連續剝離木板、小長方體分步裝載
     // =========================================================================
     let scene, camera, renderer, controls, mainGroup;
     let currentTab = 1;
@@ -802,6 +1203,14 @@
       }
     }
 
+    function getOrientedDims(rawSL, rawSW, rawSH, rotState) {
+      const dims = [rawSL, rawSW, rawSH];
+      const mod = rotState % 3;
+      if (mod === 1) return { sL: dims[1], sW: dims[2], sH: dims[0] };
+      if (mod === 2) return { sL: dims[2], sW: dims[0], sH: dims[1] };
+      return { sL: dims[0], sW: dims[1], sH: dims[2] };
+    }
+
     function updateModel() {
       clearGroup();
 
@@ -855,5 +1264,746 @@
         `;
 
       } else if (currentTab === 2) {
-        const rawSL = parseFloat(document.getElementById('pack-SL').value) || 3;
-        const rawSW =
+        const rawSL = Math.max(1, parseFloat(document.getElementById('pack-SL').value) || 3);
+        const rawSW = Math.max(1, parseFloat(document.getElementById('pack-SW').value) || 2);
+        const rawSH = Math.max(1, parseFloat(document.getElementById('pack-SH').value) || 2);
+
+        const { sL, sW, sH } = getOrientedDims(rawSL, rawSW, rawSH, boxRotationState);
+
+        const nL = Math.floor(inL / sL);
+        const nW = Math.floor(inW / sW);
+        const nH = Math.floor(inH / sH);
+        const maxCount = Math.max(0, nL * nW * nH);
+
+        const progPct = parseInt(document.getElementById('in-pack-progress').value, 10);
+        const clampedPct = isNaN(progPct) ? 100 : Math.max(0, Math.min(100, progPct));
+        document.getElementById('val-pack-progress').innerText = clampedPct + "%";
+
+        const visibleCount = maxCount === 0 ? 0 : Math.round((clampedPct / 100) * maxCount);
+
+        const boxGeo = new THREE.BoxGeometry(sL * 0.96, sH * 0.96, sW * 0.96);
+        const boxMat = new THREE.MeshLambertMaterial({ color: 0x34d399, transparent: true, opacity: isXray ? 0.72 : 0.92 });
+        const edgeGeo = new THREE.EdgesGeometry(boxGeo);
+        const edgeMat = new THREE.LineBasicMaterial({ color: 0x064e3b });
+
+        const innerBottomY = innerCenterY - inH / 2;
+        const startX = -inL / 2 + sL / 2;
+        const startZ = -inW / 2 + sW / 2;
+        const startY = innerBottomY + sH / 2;
+
+        let placed = 0;
+        for (let yIdx = 0; yIdx < nH && placed < visibleCount; yIdx++) {
+          for (let zIdx = 0; zIdx < nW && placed < visibleCount; zIdx++) {
+            for (let xIdx = 0; xIdx < nL && placed < visibleCount; xIdx++) {
+              const mesh = new THREE.Mesh(boxGeo, boxMat);
+              mesh.position.set(startX + xIdx * sL, startY + yIdx * sH, startZ + zIdx * sW);
+              mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
+              mainGroup.add(mesh);
+              placed++;
+            }
+          }
+        }
+
+        const innerVol = inL * inW * inH;
+        const unitVol = sL * sW * sH;
+        const usedVol = maxCount * unitVol;
+        const wastedVol = Math.max(0, innerVol - usedVol);
+        const naiveDiv = unitVol > 0 ? (innerVol / unitVol).toFixed(1) : "0";
+
+        document.getElementById('formula-tab2').innerHTML = `
+          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 space-y-1">
+            <div class="text-sky-300 font-bold">① 各邊可放數量（取整數，目前小盒擺放：${sL} × ${sW} × ${sH} cm）：</div>
+            <div>• 長邊：${inL} ÷ ${sL} = ${(inL / sL).toFixed(2).replace(/\.00$/, "")} → <b>${nL} 個</b>（餘 ${Math.max(0, inL - nL * sL).toFixed(1).replace(/\.0$/, "")} cm）</div>
+            <div>• 闊邊：${inW} ÷ ${sW} = ${(inW / sW).toFixed(2).replace(/\.00$/, "")} → <b>${nW} 個</b>（餘 ${Math.max(0, inW - nW * sW).toFixed(1).replace(/\.0$/, "")} cm）</div>
+            <div>• 高邊：${inH} ÷ ${sH} = ${(inH / sH).toFixed(2).replace(/\.00$/, "")} → <b>${nH} 層</b>（餘 ${Math.max(0, inH - nH * sH).toFixed(1).replace(/\.0$/, "")} cm）</div>
+          </div>
+          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-emerald-500/30 space-y-1">
+            <div class="text-emerald-300 font-bold">② 最多可裝入總數（目前畫面顯示 ${visibleCount} / ${maxCount} 個）：</div>
+            <div class="text-sm font-bold text-white">${nL} × ${nW} × ${nH} = <span class="text-emerald-400">${maxCount} 個</span></div>
+          </div>
+          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-amber-500/30 space-y-1">
+            <div class="text-amber-300 font-bold">③ 剩餘空隙與迷思對照：</div>
+            <div>• 內部容量 ${innerVol.toLocaleString()} cm³ − 已用 ${usedVol.toLocaleString()} cm³ = <span class="text-amber-300 font-bold">${wastedVol.toLocaleString()} cm³</span> 剩餘空隙</div>
+            <div class="text-slate-400">• 若直接以總容積相除（${innerVol} ÷ ${unitVol} ≈ ${naiveDiv}），會忽略邊長餘數放不下完整小盒的限制。</div>
+          </div>
+        `;
+      }
+    }
+
+    function setLid(lid) {
+      if (!isStudentInteractive()) return;
+      hasLid = lid;
+      const btnNo = document.getElementById('btn-nolids');
+      const btnHas = document.getElementById('btn-haslid');
+      if (lid) {
+        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
+        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
+        document.getElementById('mantra-badge').innerText = "口訣：求內容量先減厚，有蓋減兩層高";
+      } else {
+        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
+        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
+        document.getElementById('mantra-badge').innerText = "口訣：求內容量先減厚，無蓋減一層高";
+      }
+      updateModel();
+    }
+
+    function toggleXray() {
+      isXray = !isXray;
+      const btn = document.getElementById('btn-xray');
+      btn.innerText = isXray ? "👁️ X光透視：開" : "👁️ X光透視：關";
+      btn.className = isXray
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white border border-sky-400 transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition";
+      updateModel();
+    }
+
+    function toggleLabels() {
+      showLabels = !showLabels;
+      const btn = document.getElementById('btn-labels');
+      btn.innerText = showLabels ? "尺寸標註：開" : "尺寸標註：關";
+      btn.className = showLabels
+        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition"
+        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition";
+      update2DLabels();
+    }
+
+    function setCameraView(view) {
+      if (!camera || !controls) return;
+      if (view === 'front') {
+        camera.position.set(0, 4, 46);
+      } else if (view === 'top') {
+        camera.position.set(0, 48, 0.01);
+      } else {
+        camera.position.set(34, 26, 36);
+      }
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+
+    function rotateSmallBox() {
+      if (!isStudentInteractive()) return;
+      boxRotationState = (boxRotationState + 1) % 3;
+      updateModel();
+    }
+
+    function resetPackProgress() {
+      stopPackAnimation();
+      document.getElementById('in-pack-progress').value = 100;
+    }
+
+    function stopPackAnimation() {
+      if (packAnimTimer) {
+        clearInterval(packAnimTimer);
+        packAnimTimer = null;
+      }
+      const btn = document.getElementById('btn-play-pack');
+      if (btn) btn.innerText = "▶️ 自動裝入";
+    }
+
+    function playPackAnimation() {
+      if (!isStudentInteractive()) return;
+      if (packAnimTimer) {
+        stopPackAnimation();
+        return;
+      }
+      const slider = document.getElementById('in-pack-progress');
+      const btn = document.getElementById('btn-play-pack');
+      btn.innerText = "⏸️ 停止裝入";
+      let pct = 0;
+      slider.value = 0;
+      updateModel();
+
+      packAnimTimer = setInterval(() => {
+        pct += 5;
+        if (pct >= 100) {
+          slider.value = 100;
+          updateModel();
+          stopPackAnimation();
+        } else {
+          slider.value = pct;
+          updateModel();
+        }
+      }, 90);
+    }
+
+    function loadPreset(id) {
+      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
+      if (!isTeacherView && !roomControlState.unlockedPresets[id]) {
+        alert("🔒 此例題尚未解鎖，請等待老師解鎖後再操作。");
+        return;
+      }
+
+      stopPackAnimation();
+      boxRotationState = 0;
+
+      if (id === 1) {
+        switchTab(1, true);
+        hasLid = false;
+        document.getElementById('in-L').value = 22;
+        document.getElementById('in-W').value = 12;
+        document.getElementById('in-H').value = 11;
+        document.getElementById('in-T').value = 1;
+        document.getElementById('in-peel').value = 35;
+        document.getElementById('ai-prompt-hint').innerText = "例題 1（無蓋木盒）：外長 22、外闊 12、外高 11，壁厚 1 cm。左右與前後各有 1 層厚，但無蓋只有底部 1 層厚，所以內高是 11 − 1 = 10 cm。";
+      } else if (id === 2) {
+        switchTab(1, true);
+        hasLid = false;
+        document.getElementById('in-L').value = 14;
+        document.getElementById('in-W').value = 14;
+        document.getElementById('in-H').value = 14;
+        document.getElementById('in-T').value = 2;
+        document.getElementById('in-peel').value = 30;
+        document.getElementById('ai-prompt-hint').innerText = "例題 2（無蓋正方體）：外邊長 14 cm，壁厚 2 cm。內長與內闊各減兩層厚（14 − 4 = 10 cm），但無蓋內高只減一層底厚（14 − 2 = 12 cm）。";
+      } else if (id === 3) {
+        switchTab(2, true);
+        hasLid = false;
+        // 內部 10 × 7 × 6，厚 1 cm -> 外部 12 × 9 × 7
+        document.getElementById('in-T').value = 1;
+        document.getElementById('in-L').value = 12;
+        document.getElementById('in-W').value = 9;
+        document.getElementById('in-H').value = 7;
+        document.getElementById('pack-SL').value = 3;
+        document.getElementById('pack-SW').value = 2;
+        document.getElementById('pack-SH').value = 2;
+        document.getElementById('in-pack-progress').value = 100;
+        document.getElementById('ai-prompt-hint').innerText = "例題 3（盛載小長方體）：內部 10 × 7 × 6 裝 3 × 2 × 2。長可放 3 個（餘 1），闊可放 3 個（餘 1），高可放 3 層，共 3 × 3 × 3 = 27 個。";
+      } else if (id === 4) {
+        switchTab(2, true);
+        hasLid = false;
+        // 內部 15 × 10 × 8，厚 1 cm -> 外部 17 × 12 × 9
+        document.getElementById('in-T').value = 1;
+        document.getElementById('in-L').value = 17;
+        document.getElementById('in-W').value = 12;
+        document.getElementById('in-H').value = 9;
+        document.getElementById('pack-SL').value = 3;
+        document.getElementById('pack-SW').value = 3;
+        document.getElementById('pack-SH').value = 3;
+        document.getElementById('in-pack-progress').value = 100;
+        document.getElementById('ai-prompt-hint').innerText = "例題 4（盛載小正方體）：內部 15 × 10 × 8 裝邊長 3 cm 小正方體。高邊 8 ÷ 3 = 2 餘 2，只能放 2 層；最多可放 5 × 3 × 2 = 30 個。";
+      }
+
+      const btnNo = document.getElementById('btn-nolids');
+      const btnHas = document.getElementById('btn-haslid');
+      if (hasLid) {
+        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
+        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
+      } else {
+        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
+        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
+      }
+
+      updateModel();
+    }
+
+    function switchTab(tab, force) {
+      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
+      if (!force && !isTeacherView && !roomControlState.unlockedTabs[tab]) {
+        alert("🔒 此分頁目前尚未解鎖，請等待老師開放。");
+        return;
+      }
+
+      currentTab = tab;
+      stopPackAnimation();
+
+      [1, 2, 3].forEach(i => {
+        const b = document.getElementById('tab-btn-' + i);
+        b.className = (i === tab)
+          ? `tab-active-${i} px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5`
+          : "tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5";
+      });
+
+      const view3d = document.getElementById('view-3d-wrapper');
+      const viewQuiz = document.getElementById('view-quiz-wrapper');
+      const panel1 = document.getElementById('panel-tab-1');
+      const panel2 = document.getElementById('panel-tab-2');
+
+      if (tab === 3) {
+        view3d.classList.add('hidden');
+        viewQuiz.classList.remove('hidden');
+        if (isTeacherView) {
+          activeQuizRole = "teacher";
+          applyQuizRoleView();
+          renderTeacherReport();
+        } else {
+          activeQuizRole = "student";
+          applyQuizRoleView();
+        }
+      } else {
+        view3d.classList.remove('hidden');
+        viewQuiz.classList.add('hidden');
+        if (tab === 1) {
+          panel1.classList.remove('hidden');
+          panel2.classList.add('hidden');
+        } else {
+          panel1.classList.add('hidden');
+          panel2.classList.remove('hidden');
+        }
+        updateModel();
+      }
+    }
+
+    // =========================================================================
+    // 4. 分頁 3：學生作答、運算符號拖曳/點選與教師 AI 診斷報告
+    // =========================================================================
+    function selectTopic(topic) {
+      activeQuizTopic = topic;
+      const btnOpen = document.getElementById('topic-btn-open');
+      const btnPack = document.getElementById('topic-btn-pack');
+      const panelOpen = document.getElementById('topic-panel-open');
+      const panelPack = document.getElementById('topic-panel-pack');
+
+      if (topic === 'open') {
+        btnOpen.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-600 text-white border border-sky-400 shadow transition";
+        btnPack.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition";
+        panelOpen.classList.remove('hidden');
+        panelPack.classList.add('hidden');
+      } else {
+        btnPack.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white border border-emerald-400 shadow transition";
+        btnOpen.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition";
+        panelPack.classList.remove('hidden');
+        panelOpen.classList.add('hidden');
+      }
+    }
+
+    function dragOp(ev, op) {
+      ev.dataTransfer.setData("text/plain", op);
+      selectedOp = op;
+    }
+
+    function allowDrop(ev) {
+      ev.preventDefault();
+      if (ev.currentTarget.classList) ev.currentTarget.classList.add("drag-over");
+    }
+
+    function leaveDrop(ev) {
+      if (ev.currentTarget.classList) ev.currentTarget.classList.remove("drag-over");
+    }
+
+    function setSlotValue(slotId, op) {
+      slotState[slotId] = op;
+      const el = document.getElementById(slotId);
+      if (!el) return;
+      el.classList.remove("drag-over");
+      if (op) {
+        el.innerText = op;
+        el.classList.add("filled");
+      } else {
+        el.innerText = "?";
+        el.classList.remove("filled");
+      }
+    }
+
+    function dropOp(ev, slotId) {
+      ev.preventDefault();
+      const op = ev.dataTransfer.getData("text/plain") || selectedOp;
+      if (op) setSlotValue(slotId, op);
+    }
+
+    function pickOp(op) {
+      selectedOp = op;
+      const h1 = document.getElementById("picked-op-hint");
+      const h2 = document.getElementById("picked-op-hint-pack");
+      const txt = `已選符號：${op}（請點選數式中的 ? 格子）`;
+      if (h1) h1.innerText = txt;
+      if (h2) h2.innerText = txt;
+    }
+
+    function fillSlotWithPicked(slotId) {
+      if (selectedOp) {
+        setSlotValue(slotId, selectedOp);
+      } else if (slotState[slotId]) {
+        setSlotValue(slotId, "");
+      }
+    }
+
+    function resetFormulaBuilder(topic) {
+      selectedOp = null;
+      const h1 = document.getElementById("picked-op-hint");
+      const h2 = document.getElementById("picked-op-hint-pack");
+      if (h1) h1.innerText = "";
+      if (h2) h2.innerText = "";
+
+      if (topic === 'open') {
+        ['open_q3_n1', 'open_q3_n2', 'open_q3_ans_h', 'open_q3_n3', 'open_q3_n4', 'open_q3_n5', 'open_q3_ans_vol'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        ['open_q3_op1', 'open_q3_op2', 'open_q3_op3'].forEach(s => setSlotValue(s, ""));
+        document.getElementById('open_q3_self_check').classList.add('hidden');
+      } else {
+        ['pack_q3_n1', 'pack_q3_n2', 'pack_q3_ans_layer', 'pack_q3_n3', 'pack_q3_n4', 'pack_q3_n5', 'pack_q3_ans_total'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = "";
+        });
+        ['pack_q3_op1', 'pack_q3_op2', 'pack_q3_op3'].forEach(s => setSlotValue(s, ""));
+        document.getElementById('pack_q3_self_check').classList.add('hidden');
+      }
+    }
+
+    function evaluateQ3(topic) {
+      if (topic === 'open') {
+        const n1 = parseFloat(document.getElementById('open_q3_n1').value);
+        const op1 = slotState.open_q3_op1;
+        const n2 = parseFloat(document.getElementById('open_q3_n2').value);
+        const ansH = parseFloat(document.getElementById('open_q3_ans_h').value);
+
+        const n3 = parseFloat(document.getElementById('open_q3_n3').value);
+        const op2 = slotState.open_q3_op2;
+        const n4 = parseFloat(document.getElementById('open_q3_n4').value);
+        const op3 = slotState.open_q3_op3;
+        const n5 = parseFloat(document.getElementById('open_q3_n5').value);
+        const ansVol = parseFloat(document.getElementById('open_q3_ans_vol').value);
+
+        const hOk = (n1 === 16 && op1 === '−' && n2 === 2 && ansH === 14);
+        // 內長 26、內闊 16、內高 14 -> 26 × 16 × 14 = 5824
+        const dimsOk = (n3 === 26 && n4 === 16 && n5 === 14);
+        const opsOk = (op2 === '×' && op3 === '×');
+        const volOk = (ansVol === 5824);
+
+        let tag = "正確";
+        if (!(hOk && dimsOk && opsOk && volOk)) {
+          if (n1 === 16 && op1 === '−' && n2 === 4) {
+            tag = "無蓋誤減兩層高";
+          } else if (n3 === 28 || n4 === 18) {
+            tag = "忘記減壁厚";
+          } else {
+            tag = "數式或計算有誤";
+          }
+        }
+        return {
+          correct: (hOk && dimsOk && opsOk && volOk),
+          tag,
+          summary: `高：${n1 || '?'} ${op1 || '?'} ${n2 || '?'} = ${ansH || '?'}；容量：${n3 || '?'} ${op2 || '?'} ${n4 || '?'} ${op3 || '?'} ${n5 || '?'} = ${ansVol || '?'}`
+        };
+      } else {
+        const n1 = parseFloat(document.getElementById('pack_q3_n1').value);
+        const op1 = slotState.pack_q3_op1;
+        const n2 = parseFloat(document.getElementById('pack_q3_n2').value);
+        const ansLayer = parseFloat(document.getElementById('pack_q3_ans_layer').value);
+
+        const n3 = parseFloat(document.getElementById('pack_q3_n3').value);
+        const op2 = slotState.pack_q3_op2;
+        const n4 = parseFloat(document.getElementById('pack_q3_n4').value);
+        const op3 = slotState.pack_q3_op3;
+        const n5 = parseFloat(document.getElementById('pack_q3_n5').value);
+        const ansTotal = parseFloat(document.getElementById('pack_q3_ans_total').value);
+
+        const layerOk = (n1 === 8 && op1 === '÷' && n2 === 3 && ansLayer === 2);
+        // 15 ÷ 3 = 5，10 ÷ 3 = 3，高 2 層 -> 5 × 3 × 2 = 30
+        const totalOk = (n3 === 5 && op2 === '×' && n4 === 3 && op3 === '×' && n5 === 2 && ansTotal === 30);
+
+        let tag = "正確";
+        if (!(layerOk && totalOk)) {
+          if (ansLayer === 3) {
+            tag = "除法餘數未捨去取整數";
+          } else if (ansTotal === 400) {
+            tag = "直接用總容積相除";
+          } else {
+            tag = "分步擺放算式有誤";
+          }
+        }
+        return {
+          correct: (layerOk && totalOk),
+          tag,
+          summary: `層：${n1 || '?'} ${op1 || '?'} ${n2 || '?'} = ${ansLayer || '?'}；總數：${n3 || '?'} ${op2 || '?'} ${n4 || '?'} ${op3 || '?'} ${n5 || '?'} = ${ansTotal || '?'}`
+        };
+      }
+    }
+
+    function checkTopicWork(topic) {
+      const res = evaluateQ3(topic);
+      const box = document.getElementById(topic === 'open' ? 'open_q3_self_check' : 'pack_q3_self_check');
+      box.classList.remove('hidden');
+      if (res.correct) {
+        box.className = "text-xs rounded-lg px-3 py-2 border bg-emerald-950/60 border-emerald-500/50 text-emerald-200";
+        box.innerText = "✅ 數式與答案完全正確！可以準備提交作答。";
+      } else {
+        box.className = "text-xs rounded-lg px-3 py-2 border bg-amber-950/60 border-amber-500/50 text-amber-200";
+        if (topic === 'open') {
+          box.innerText = `💡 提示（${res.tag}）：無蓋水缸只需減 1 層底厚（16 − 2 = 14 cm）；內長 30 − 4 = 26 cm，內闊 20 − 4 = 16 cm，再相乘求容量。`;
+        } else {
+          box.innerText = `💡 提示（${res.tag}）：高 8 ÷ 3 = 2 餘 2，只能放完整 2 層；長放 5 個、闊放 3 個、高放 2 層，相乘得 30 個。`;
+        }
+      }
+    }
+
+    function upsertSubmission(sub, broadcast) {
+      const idx = localSubmissions.findIndex(item => String(item.stuNo) === String(sub.stuNo) && item.topic === sub.topic);
+      if (idx >= 0) {
+        localSubmissions[idx] = sub;
+      } else {
+        localSubmissions.push(sub);
+      }
+      savePersistedLocalData();
+      if (isTeacherUnlocked) {
+        renderTeacherReport();
+      }
+      if (broadcast && ablyChannel && ablyRealtime && ablyRealtime.connection.state === "connected") {
+        ablyChannel.publish("student_submit", { sender: clientId, submission: sub, ts: Date.now() });
+      }
+    }
+
+    function submitStudentAnswer() {
+      const stuNo = document.getElementById('stu-no').value.trim();
+      const fb = document.getElementById('stu-feedback');
+      fb.classList.remove('hidden');
+
+      if (!stuNo) {
+        fb.className = "mt-4 p-4 rounded-xl text-sm bg-rose-950/70 border border-rose-500/50 text-rose-200";
+        fb.innerText = "⚠️ 請先輸入班號（例如：05）再提交。";
+        return;
+      }
+
+      const topic = activeQuizTopic;
+      const q1El = document.querySelector(`input[name="${topic}_q1"]:checked`);
+      const q2El = document.querySelector(`input[name="${topic}_q2"]:checked`);
+      const q1 = q1El ? q1El.value : "";
+      const q2 = q2El ? q2El.value : "";
+
+      if (!q1 || !q2) {
+        fb.className = "mt-4 p-4 rounded-xl text-sm bg-amber-950/70 border border-amber-500/50 text-amber-200";
+        fb.innerText = "⚠️ 請完成第 1 題與第 2 題選擇題後再提交。";
+        return;
+      }
+
+      const ansQ1 = topic === 'open' ? 'A' : 'B';
+      const ansQ2 = topic === 'open' ? 'B' : 'B';
+      const q3Res = evaluateQ3(topic);
+
+      const q1Ok = (q1 === ansQ1);
+      const q2Ok = (q2 === ansQ2);
+
+      let aiTag = "完全正確";
+      if (!(q1Ok && q2Ok && q3Res.correct)) {
+        if (topic === 'open') {
+          if (q1 === 'B' || q3Res.tag === "無蓋誤減兩層高") aiTag = "無蓋誤減兩層高";
+          else if (q1 === 'C' || q3Res.tag === "忘記減壁厚") aiTag = "忽略雙邊厚度或無蓋規則";
+          else aiTag = q3Res.tag;
+        } else {
+          if (q1 === 'A' || q3Res.tag === "直接用總容積相除") aiTag = "直接用總容積相除";
+          else if (q3Res.tag === "除法餘數未捨去取整數") aiTag = "除法餘數未捨去取整數";
+          else aiTag = q3Res.tag;
+        }
+      }
+
+      const scoreCount = (q1Ok ? 1 : 0) + (q2Ok ? 1 : 0) + (q3Res.correct ? 1 : 0);
+
+      const sub = {
+        stuNo,
+        topic,
+        q1,
+        q1Ok,
+        q2,
+        q2Ok,
+        q3Summary: q3Res.summary,
+        q3Ok: q3Res.correct,
+        aiTag,
+        scoreCount,
+        submittedAt: new Date().toLocaleTimeString('zh-HK', { hour12: false })
+      };
+
+      upsertSubmission(sub, true);
+
+      const syncedText = (ablyChannel && ablyRealtime && ablyRealtime.connection.state === "connected")
+        ? "已透過 Ably 即時同步至老師端"
+        : "已記錄於本機（若要跨平板同步請填入 ABLY_API_KEY）";
+
+      fb.className = "mt-4 p-4 rounded-xl text-sm bg-emerald-950/70 border border-emerald-500/50 text-emerald-200";
+      fb.innerHTML = `
+        <div class="font-bold text-base mb-1">✅ 班號 ${stuNo} 作答已送出（${scoreCount} / 3 題正確）</div>
+        <div class="text-xs text-emerald-300/90">${syncedText}・AI 診斷標籤：<b>${aiTag}</b></div>
+      `;
+    }
+
+    function openTeacherLogin() {
+      document.getElementById('teacher-pin-box').classList.remove('hidden');
+      document.getElementById('teacher-pin-input').value = "";
+      document.getElementById('teacher-pin-error').classList.add('hidden');
+      document.getElementById('teacher-pin-input').focus();
+    }
+
+    function closeTeacherLogin() {
+      document.getElementById('teacher-pin-box').classList.add('hidden');
+      document.getElementById('teacher-pin-error').classList.add('hidden');
+    }
+
+    function verifyTeacherPin() {
+      const val = document.getElementById('teacher-pin-input').value.trim();
+      if (val === TEACHER_PIN) {
+        isTeacherUnlocked = true;
+        appMode = "teacher";
+        activeQuizRole = "teacher";
+        document.getElementById('teacher-pin-box').classList.add('hidden');
+        document.getElementById('teacher-pin-error').classList.add('hidden');
+        applyControlStateToUI();
+        applyQuizRoleView();
+        renderTeacherReport();
+      } else {
+        document.getElementById('teacher-pin-error').classList.remove('hidden');
+      }
+    }
+
+    function switchQuizRole(role) {
+      if (!isTeacherUnlocked && role === 'teacher') {
+        openTeacherLogin();
+        return;
+      }
+      activeQuizRole = role;
+      applyQuizRoleView();
+      if (role === 'teacher') renderTeacherReport();
+    }
+
+    function applyQuizRoleView() {
+      const loginBtn = document.getElementById('btn-teacher-login');
+      const roleSwitch = document.getElementById('unlocked-role-switch');
+      const stuView = document.getElementById('quiz-student-view');
+      const teaView = document.getElementById('quiz-teacher-view');
+
+      if (!isTeacherUnlocked) {
+        loginBtn.classList.remove('hidden');
+        roleSwitch.classList.add('hidden');
+        stuView.classList.remove('hidden');
+        teaView.classList.add('hidden');
+        return;
+      }
+
+      loginBtn.classList.add('hidden');
+      roleSwitch.classList.remove('hidden');
+
+      const btnS = document.getElementById('role-btn-student');
+      const btnT = document.getElementById('role-btn-teacher');
+      if (activeQuizRole === 'teacher') {
+        btnT.className = "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-500 text-slate-950";
+        btnS.className = "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400";
+        stuView.classList.add('hidden');
+        teaView.classList.remove('hidden');
+      } else {
+        btnS.className = "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white";
+        btnT.className = "px-3.5 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400";
+        stuView.classList.remove('hidden');
+        teaView.classList.add('hidden');
+      }
+    }
+
+    function lockTeacherMode() {
+      isTeacherUnlocked = false;
+      appMode = "student";
+      activeQuizRole = "student";
+      applyControlStateToUI();
+      applyQuizRoleView();
+    }
+
+    function renderTeacherReport() {
+      const total = localSubmissions.length;
+      document.getElementById('stat-total').innerText = total + " 人";
+
+      if (total === 0) {
+        document.getElementById('stat-acc').innerText = "0%";
+        document.getElementById('ai-diagnosis-box').innerHTML = "暫無學生作答數據。請讓學生在平板提交，或點擊右上角「模擬全班 30 人作答」查看診斷效果。";
+        document.getElementById('student-table-body').innerHTML = `<tr><td colspan="6" class="py-4 px-3 text-center text-slate-500">尚無作答紀錄</td></tr>`;
+        return;
+      }
+
+      const totalChecks = total * 3;
+      const correctChecks = localSubmissions.reduce((acc, s) => acc + (s.scoreCount || 0), 0);
+      const accPct = Math.round((correctChecks / totalChecks) * 100);
+      document.getElementById('stat-acc').innerText = accPct + "%";
+
+      const tagCounts = {};
+      localSubmissions.forEach(s => {
+        const t = s.aiTag || "未分類";
+        tagCounts[t] = (tagCounts[t] || 0) + 1;
+      });
+
+      const sortedTags = Object.entries(tagCounts).sort((a, b) => b[1] - a[1]);
+      const diagHtml = sortedTags.map(([tag, cnt]) => {
+        const pct = Math.round((cnt / total) * 100);
+        let advice = "表現良好，可進入延伸挑戰題。";
+        if (tag.includes("無蓋")) advice = "建議利用分頁 1「剝離木板」拉桿示範無蓋容器只有底板 1 層厚度。";
+        else if (tag.includes("總容積")) advice = "建議用分頁 2 展示各邊除不盡留下的餘數空隙，強化「先求各邊可放數再相乘」。";
+        else if (tag.includes("餘數")) advice = "提醒學生裝載物品不可切割，除法餘數需捨去取整數。";
+        else if (tag.includes("厚度")) advice = "引導學生先畫出外部與內部尺寸對照，確認左右／前後／上下各減幾層厚度。";
+        return `<div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div><span class="font-bold text-amber-300">${tag}</span>：<span class="text-white font-bold">${cnt} 人</span>（${pct}%）</div>
+          <div class="text-xs text-slate-300">${advice}</div>
+        </div>`;
+      }).join("");
+      document.getElementById('ai-diagnosis-box').innerHTML = diagHtml;
+
+      document.getElementById('student-table-body').innerHTML = localSubmissions.map(s => {
+        const topicLabel = s.topic === 'open' ? '📦 無蓋容器' : '🧱 盛載小長方體';
+        const q1Badge = s.q1Ok
+          ? `<span class="text-emerald-400 font-bold">${s.q1} ✓</span>`
+          : `<span class="text-rose-400 font-bold">${s.q1} ✗</span>`;
+        const q2Badge = s.q2Ok
+          ? `<span class="text-emerald-400 font-bold">${s.q2} ✓</span>`
+          : `<span class="text-rose-400 font-bold">${s.q2} ✗</span>`;
+        const q3Badge = s.q3Ok
+          ? `<span class="text-emerald-300 text-xs">${s.q3Summary} ✓</span>`
+          : `<span class="text-amber-300 text-xs">${s.q3Summary} ✗</span>`;
+        const tagStyle = s.aiTag === "完全正確"
+          ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
+          : "bg-rose-500/20 text-rose-300 border-rose-500/40";
+
+        return `<tr>
+          <td class="py-2.5 px-3 font-mono font-bold text-sky-300">${s.stuNo}</td>
+          <td class="py-2.5 px-3 text-xs">${topicLabel}</td>
+          <td class="py-2.5 px-3">${q1Badge}</td>
+          <td class="py-2.5 px-3">${q2Badge}</td>
+          <td class="py-2.5 px-3">${q3Badge}</td>
+          <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded-full border ${tagStyle}">${s.aiTag}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function simulate30Students() {
+      const sampleTags = ["完全正確", "無蓋誤減兩層高", "直接用總容積相除", "除法餘數未捨去取整數", "忽略雙邊厚度或無蓋規則"];
+      const list = [];
+      for (let i = 1; i <= 30; i++) {
+        const no = String(i).padStart(2, '0');
+        const topic = i <= 15 ? 'open' : 'pack';
+        const tag = sampleTags[i % sampleTags.length];
+        const isPerfect = (tag === "完全正確");
+        list.push({
+          stuNo: no,
+          topic,
+          q1: topic === 'open' ? (isPerfect ? 'A' : 'B') : (isPerfect ? 'B' : 'A'),
+          q1Ok: isPerfect,
+          q2: 'B',
+          q2Ok: true,
+          q3Summary: topic === 'open'
+            ? (isPerfect ? '高：16 − 2 = 14；容量：26 × 16 × 14 = 5824' : '高：16 − 4 = 12；容量：26 × 16 × 12 = 4992')
+            : (isPerfect ? '層：8 ÷ 3 = 2；總數：5 × 3 × 2 = 30' : '層：8 ÷ 3 = 3；總數：5 × 3 × 3 = 45'),
+          q3Ok: isPerfect,
+          aiTag: tag,
+          scoreCount: isPerfect ? 3 : 1,
+          submittedAt: "模擬測試"
+        });
+      }
+      localSubmissions = list;
+      savePersistedLocalData();
+      renderTeacherReport();
+    }
+
+    function clearRoomData() {
+      localSubmissions = [];
+      savePersistedLocalData();
+      renderTeacherReport();
+      if (ablyChannel && ablyRealtime && ablyRealtime.connection.state === "connected") {
+        ablyChannel.publish("clear_room", { sender: clientId, ts: Date.now() });
+      }
+    }
+
+    // =========================================================================
+    // 5. 啟動初始化
+    // =========================================================================
+    window.addEventListener("DOMContentLoaded", () => {
+      loadPersistedLocalData();
+      applyControlStateToUI();
+      applyQuizRoleView();
+      init3D();
+      initAblySync();
+    });
+  </script>
+</body>
+</html>
