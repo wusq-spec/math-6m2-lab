@@ -277,9 +277,7 @@
             <div class="flex items-center gap-2 text-xs md:text-sm font-bold text-indigo-300">
               <span>💡 AI 課堂互動提問與迷思診斷</span>
             </div>
-            <span id="mantra-badge" class="text-xs px-3 py-1 rounded-full bg-sky-950 text-sky-300 border border-sky-700/60 font-bold">
-              口訣：求內容量先減厚，無蓋減一層高
-            </span>
+
           </div>
           <p id="ai-prompt-hint" class="text-xs md:text-sm text-slate-200 leading-relaxed">
             慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的高度減了幾層厚度？
@@ -1351,10 +1349,15 @@
 
         const visibleCount = maxCount === 0 ? 0 : Math.round((clampedPct / 100) * maxCount);
 
+        const layerColors = [0x34d399, 0x38bdf8, 0xfbbf24, 0xa78bfa, 0xf472b6, 0xfb923c];
         const boxGeo = new THREE.BoxGeometry(sL * 0.96, sH * 0.96, sW * 0.96);
-        const boxMat = new THREE.MeshLambertMaterial({ color: 0x34d399, transparent: true, opacity: isXray ? 0.72 : 0.92 });
+        const layerMats = layerColors.map(col => new THREE.MeshLambertMaterial({
+          color: col,
+          transparent: true,
+          opacity: isXray ? 0.72 : 0.92
+        }));
         const edgeGeo = new THREE.EdgesGeometry(boxGeo);
-        const edgeMat = new THREE.LineBasicMaterial({ color: 0x064e3b });
+        const edgeMat = new THREE.LineBasicMaterial({ color: 0x0f172a });
 
         const innerBottomY = innerCenterY - inH / 2;
         const startX = -inL / 2 + sL / 2;
@@ -1363,9 +1366,10 @@
 
         let placed = 0;
         for (let yIdx = 0; yIdx < nH && placed < visibleCount; yIdx++) {
+          const mat = layerMats[yIdx % layerMats.length];
           for (let zIdx = 0; zIdx < nW && placed < visibleCount; zIdx++) {
             for (let xIdx = 0; xIdx < nL && placed < visibleCount; xIdx++) {
-              const mesh = new THREE.Mesh(boxGeo, boxMat);
+              const mesh = new THREE.Mesh(boxGeo, mat);
               mesh.position.set(startX + xIdx * sL, startY + yIdx * sH, startZ + zIdx * sW);
               mesh.add(new THREE.LineSegments(edgeGeo, edgeMat));
               mainGroup.add(mesh);
@@ -1408,11 +1412,9 @@
       if (lid) {
         btnHas.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
         btnNo.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
-        document.getElementById('mantra-badge').innerText = "口訣：求內容量先減厚，有蓋減兩層高";
       } else {
         btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
         btnHas.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
-        document.getElementById('mantra-badge').innerText = "口訣：求內容量先減厚，無蓋減一層高";
       }
       updateModel();
     }
@@ -1605,6 +1607,12 @@
         } else {
           panel1.classList.add('hidden');
           panel2.classList.remove('hidden');
+        }
+        const legend = document.getElementById('canvas-legend');
+        if (legend) {
+          legend.innerHTML = tab === 2
+            ? `<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-400 inline-block"></span> 小長方體（每層不同顏色）</span>`
+            : `<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-teal-400 inline-block"></span> 內部容量空間</span>`;
         }
         updateModel();
       }
@@ -2073,3 +2081,4 @@
   </script>
 </body>
 </html>
+```[cite: 17]
