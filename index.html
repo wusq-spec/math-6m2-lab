@@ -7,8 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <!-- Ably Realtime SDK (用於全班跨平板即時同步，免 Firebase 額度) -->
-  <script src="https://cdn.ably.com/lib/ably.min-1.js"></script>
+  <!-- Ably PubSub Device SDK (相容 MAU 計費方案的瀏覽器端 SDK) -->
+  <script src="https://cdn.jsdelivr.net/npm/@ably/pubsub-device@3/dist/browser/ably.min.js"></script>
   <style>
     body { font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif; background-color: #0b1120; color: #f8fafc; }
     #canvas-container { width: 100%; height: 470px; border-radius: 0.85rem; overflow: hidden; position: relative; background: radial-gradient(circle at center, #162238 0%, #070b14 100%); }
@@ -637,7 +637,7 @@
 
   <script>
     // =========================================================================
-    // 1. Ably Realtime 跨平板即時同步設定（取代 Firebase，零 Firebase 額度耗盡）
+    // 1. Ably PubSub Device 跨平板即時同步設定（相容 MAU 計費方案）
     // 請將下方 ABLY_API_KEY 替換為你在 Ably Dashboard 取得的可發布/訂閱 Key
     // （建議使用包含 publish & subscribe 權限的 Root Key 或測試 Key）
     // =========================================================================
@@ -747,21 +747,31 @@
       }
     }
 
+    function getAblyDeviceFactory() {
+      if (window.AblyPubSub && typeof window.AblyPubSub.createClient === "function") {
+        return window.AblyPubSub.createClient;
+      }
+      if (window.Ably && typeof window.Ably.createClient === "function") {
+        return window.Ably.createClient;
+      }
+      return null;
+    }
+
     function initAblySync() {
-      if (!ABLY_API_KEY || !window.Ably) {
-        setConnectionBadge("本機模式（未填 Ably Key）", "neutral");
+      const createClient = getAblyDeviceFactory();
+      if (!ABLY_API_KEY || !createClient) {
+        setConnectionBadge("本機模式（未填 Ably Key 或 SDK 未載入）", "neutral");
         return;
       }
 
       try {
-        ablyRealtime = new Ably.Realtime({
+        ablyRealtime = createClient({
           key: ABLY_API_KEY,
           clientId: clientId
         });
 
         ablyRealtime.connection.on("connected", () => {
           setConnectionBadge("⚡ Ably 雲端已連線", "connected");
-          // 連線後若目前是老師版，主動廣播一次最新狀態給新加入的平板
           if (appMode === "teacher" && ablyChannel) {
             ablyChannel.publish("state_sync", {
               sender: clientId,
@@ -781,7 +791,6 @@
 
         ablyChannel = ablyRealtime.channels.get("math-6m2-room-" + currentRoom);
 
-        // 監聽狀態同步（老師端解鎖/鎖定操作、例題、分頁）
         ablyChannel.subscribe("state_sync", (msg) => {
           if (!msg.data || !msg.data.state) return;
           if (msg.data.sender === clientId) return;
@@ -806,7 +815,6 @@
           applyControlStateToUI();
         });
 
-        // 新裝置剛打開時，可請求老師端目前狀態
         ablyChannel.subscribe("request_state", (msg) => {
           if (!msg.data || msg.data.sender === clientId) return;
           if (appMode === "teacher" && isTeacherUnlocked) {
@@ -818,13 +826,11 @@
           }
         });
 
-        // 監聽學生提交作答
         ablyChannel.subscribe("student_submit", (msg) => {
           if (!msg.data || !msg.data.submission) return;
           upsertSubmission(msg.data.submission, false);
         });
 
-        // 監聽老師清空本房間資料
         ablyChannel.subscribe("clear_room", (msg) => {
           if (!msg.data || msg.data.sender === clientId) return;
           localSubmissions = [];
@@ -1011,11 +1017,9 @@
         }
       }
 
-      // 學生唯讀橫幅
       const banner = document.getElementById("student-readonly-banner");
       banner.classList.toggle("hidden", isTeacherView || canOperate);
 
-      // 分頁鎖定徽章與可用性
       [1, 2, 3].forEach(t => {
         const badge = document.getElementById("tab-lock-badge-" + t);
         const btn = document.getElementById("tab-btn-" + t);
@@ -1036,7 +1040,6 @@
         }
       });
 
-      // 若目前所在分頁被老師鎖定（且非老師視圖），自動切到第一個已解鎖分頁或分頁 1
       if (!isTeacherView && !roomControlState.unlockedTabs[currentTab]) {
         const firstUnlocked = [1, 2, 3].find(t => roomControlState.unlockedTabs[t]);
         if (firstUnlocked) {
@@ -1044,7 +1047,6 @@
         }
       }
 
-      // 例題 1～4 徽章
       [1, 2, 3, 4].forEach(p => {
         const badge = document.getElementById("preset-lock-badge-" + p);
         const pUnlocked = isTeacherView || !!roomControlState.unlockedPresets[p];
@@ -1059,7 +1061,6 @@
         }
       });
 
-      // 3D 控制項唯讀鎖定
       const interactiveIds = [
         "in-peel", "in-L", "in-W", "in-H", "in-T",
         "btn-nolids", "btn-haslid", "btn-play-pack",
@@ -1457,7 +1458,6 @@
       } else if (id === 3) {
         switchTab(2, true);
         hasLid = false;
-        // 內部 10 × 7 × 6，厚 1 cm -> 外部 12 × 9 × 7
         document.getElementById('in-T').value = 1;
         document.getElementById('in-L').value = 12;
         document.getElementById('in-W').value = 9;
@@ -1470,7 +1470,6 @@
       } else if (id === 4) {
         switchTab(2, true);
         hasLid = false;
-        // 內部 15 × 10 × 8，厚 1 cm -> 外部 17 × 12 × 9
         document.getElementById('in-T').value = 1;
         document.getElementById('in-L').value = 17;
         document.getElementById('in-W').value = 12;
@@ -1655,7 +1654,6 @@
         const ansVol = parseFloat(document.getElementById('open_q3_ans_vol').value);
 
         const hOk = (n1 === 16 && op1 === '−' && n2 === 2 && ansH === 14);
-        // 內長 26、內闊 16、內高 14 -> 26 × 16 × 14 = 5824
         const dimsOk = (n3 === 26 && n4 === 16 && n5 === 14);
         const opsOk = (op2 === '×' && op3 === '×');
         const volOk = (ansVol === 5824);
@@ -1689,7 +1687,6 @@
         const ansTotal = parseFloat(document.getElementById('pack_q3_ans_total').value);
 
         const layerOk = (n1 === 8 && op1 === '÷' && n2 === 3 && ansLayer === 2);
-        // 15 ÷ 3 = 5，10 ÷ 3 = 3，高 2 層 -> 5 × 3 × 2 = 30
         const totalOk = (n3 === 5 && op2 === '×' && n4 === 3 && op3 === '×' && n5 === 2 && ansTotal === 30);
 
         let tag = "正確";
@@ -2007,3 +2004,8 @@
   </script>
 </body>
 </html>
+```[cite: 14, 15]
+
+* **安全提醒：** 測試完成後，建議到 Ably 後台重新產生一組新的 Key 並停用目前這組已貼出過的 Key[cite: 14]。
+
+覆蓋上傳後，畫面左上角有順利顯示「⚡ Ably 雲端已連線」嗎？
