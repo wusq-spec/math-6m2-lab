@@ -7,30 +7,67 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <!-- Ably PubSub Device SDK (相容 MAU 計費方案的瀏覽器端 SDK) -->
+  <!-- Ably PubSub Device SDK (相容 MAU 計費方案的瀏覽器端 SDK，支援多來源備援與 ESM/UMD 自動掛載) -->
   <script>
-  (function () {
-    var urls = [
-      "https://cdn.jsdelivr.net/npm/@ably/pubsub-device@3/dist/browser/ably.min.js",
-      "https://unpkg.com/@ably/pubsub-device@3/dist/browser/ably.min.js"
-    ];
-    function tryLoad(idx) {
-      if (idx >= urls.length) return;
-      var s = document.createElement("script");
-      s.src = urls[idx];
-      s.onload = function () {
+    (function () {
+      var umdUrls = [
+        "https://cdn.jsdelivr.net/npm/@ably/pubsub-device@3/dist/browser/ably.min.js",
+        "https://unpkg.com/@ably/pubsub-device@3/dist/browser/ably.min.js"
+      ];
+
+      function triggerSyncIfReady() {
         if (typeof window.initAblySync === "function") {
           window.initAblySync();
         }
-      };
-      s.onerror = function () {
-        tryLoad(idx + 1);
-      };
-      document.head.appendChild(s);
-    }
-    tryLoad(0);
-  })();
-</script>
+      }
+
+      function loadEsmFallback() {
+        var esmUrls = [
+          "https://esm.sh/@ably/pubsub-device@3",
+          "https://cdn.jsdelivr.net/npm/@ably/pubsub-device@3/+esm"
+        ];
+        var modScript = document.createElement("script");
+        modScript.type = "module";
+        modScript.textContent = `
+          const urls = ${JSON.stringify(esmUrls)};
+          for (const u of urls) {
+            try {
+              const mod = await import(u);
+              window.AblyPubSub = mod;
+              if (typeof window.initAblySync === "function") {
+                window.initAblySync();
+              }
+              break;
+            } catch (e) {
+              console.warn("ESM 載入失敗：", u, e);
+            }
+          }
+        `;
+        document.head.appendChild(modScript);
+      }
+
+      function tryUmd(idx) {
+        if (idx >= umdUrls.length) {
+          loadEsmFallback();
+          return;
+        }
+        var s = document.createElement("script");
+        s.src = umdUrls[idx];
+        s.onload = function () {
+          triggerSyncIfReady();
+          if (!window.AblyPubSub && !window.Ably) {
+            loadEsmFallback();
+          }
+        };
+        s.onerror = function () {
+          tryUmd(idx + 1);
+        };
+        document.head.appendChild(s);
+      }
+
+      tryUmd(0);
+    })();
+  </script>
 
   <style>
     body { font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif; background-color: #0b1120; color: #f8fafc; }
@@ -771,8 +808,13 @@
     }
 
     function getAblyDeviceFactory() {
-      if (window.AblyPubSub && typeof window.AblyPubSub.createClient === "function") {
-        return window.AblyPubSub.createClient;
+      if (window.AblyPubSub) {
+        if (typeof window.AblyPubSub.createClient === "function") {
+          return window.AblyPubSub.createClient;
+        }
+        if (window.AblyPubSub.default && typeof window.AblyPubSub.default.createClient === "function") {
+          return window.AblyPubSub.default.createClient;
+        }
       }
       if (window.Ably && typeof window.Ably.createClient === "function") {
         return window.Ably.createClient;
@@ -784,6 +826,10 @@
       const createClient = getAblyDeviceFactory();
       if (!ABLY_API_KEY || !createClient) {
         setConnectionBadge("本機模式（未填 Ably Key 或 SDK 未載入）", "neutral");
+        return;
+      }
+
+      if (ablyRealtime) {
         return;
       }
 
@@ -2027,8 +2073,3 @@
   </script>
 </body>
 </html>
-```[cite: 14, 15]
-
-* **安全提醒：** 測試完成後，建議到 Ably 後台重新產生一組新的 Key 並停用目前這組已貼出過的 Key[cite: 14]。
-
-覆蓋上傳後，畫面左上角有順利顯示「⚡ Ably 雲端已連線」嗎？
