@@ -280,7 +280,7 @@
 
           </div>
           <p id="ai-prompt-hint" class="text-xs md:text-sm text-slate-200 leading-relaxed">
-            慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的高度減了幾層厚度？
+            例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？
           </p>
         </div>
       </div>
@@ -303,10 +303,10 @@
             </button>
             <button id="preset-btn-2" onclick="loadPreset(2)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
               <div class="flex items-center justify-between gap-1">
-                <span class="text-xs font-bold text-amber-400">例題 2：無蓋正方體</span>
+                <span class="text-xs font-bold text-amber-400">例題 2：盛載小長方體</span>
                 <span id="preset-lock-badge-2" class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40">🔒 未解鎖</span>
               </div>
-              <div class="text-[11px] text-slate-400">14×14×14cm (厚2cm)</div>
+              <div class="text-[11px] text-slate-400">無厚20×16×8 裝 4×2×2</div>
             </button>
             <button id="preset-btn-3" onclick="loadPreset(3)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
               <div class="flex items-center justify-between gap-1">
@@ -327,11 +327,13 @@
 
         <!-- 容器外部尺寸與厚度滑桿 -->
         <div class="bg-[#131c2e] p-3.5 rounded-xl border border-slate-800">
-          <div class="flex items-center justify-between mb-2.5">
-            <h2 class="font-bold text-sm text-amber-400 flex items-center gap-1.5">📦 容器外部尺寸與厚度</h2>
+          <div class="flex items-center justify-between mb-2.5 gap-2">
+            <h2 class="font-bold text-sm text-amber-400 flex items-center gap-1.5">
+              <span>📦 容器外部尺寸與厚度</span>
+              <span id="lock-hint-container" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">🔒 例題 2 學生版已鎖定</span>
+            </h2>
             <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
               <button onclick="setLid(false)" id="btn-nolids" class="px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white">無蓋</button>
-              <button onclick="setLid(true)" id="btn-haslid" class="px-3 py-1 rounded-md text-xs font-bold text-slate-400">有蓋</button>
             </div>
           </div>
 
@@ -355,22 +357,19 @@
           </div>
         </div>
 
-        <!-- 分頁 1 專屬：即時內部容量推導算式 -->
-        <div id="panel-tab-1" class="bg-[#131c2e] p-3.5 rounded-xl border border-sky-500/30">
-          <h3 class="font-bold text-xs text-emerald-400 mb-2">🧮 即時內部容量推導算式</h3>
-          <div id="formula-tab1" class="space-y-1.5 text-xs bg-slate-950/80 p-3 rounded-lg border border-slate-800 leading-relaxed"></div>
-        </div>
-
-        <!-- 分頁 2 專屬：小長方體尺寸、逐個裝入進度條與三段式即時分步算式 -->
+        <!-- 分頁 2 專屬：小長方體尺寸、逐個裝入進度條與精簡結果卡 -->
         <div id="panel-tab-2" class="hidden flex flex-col gap-3">
           <div class="bg-[#131c2e] p-3.5 rounded-xl border border-emerald-500/30 space-y-3">
-            <div class="flex items-center justify-between">
-              <h3 class="font-bold text-xs text-emerald-400">🧱 小長方體尺寸與擺放</h3>
+            <div class="flex items-center justify-between flex-wrap gap-2">
+              <h3 class="font-bold text-xs text-emerald-400 flex items-center gap-1.5">
+                <span>🧱 小長方體尺寸與擺放</span>
+                <span id="lock-hint-smallbox" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">🔒 例題 2 學生版已鎖定</span>
+              </h3>
               <div class="flex gap-1.5">
                 <button onclick="playPackAnimation()" id="btn-play-pack" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition">
                   ▶️ 自動裝入
                 </button>
-                <button onclick="rotateSmallBox()" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">
+                <button onclick="rotateSmallBox()" id="btn-rotate-box" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold transition">
                   🔄 旋轉擺放方向
                 </button>
               </div>
@@ -391,17 +390,16 @@
               </div>
             </div>
 
-            <div class="bg-slate-950/90 p-2.5 rounded-lg border border-slate-800">
+            <div class="bg-slate-950/90 p-2.5 rounded-lg border border-emerald-500/40">
               <div class="flex justify-between items-center mb-1 text-xs">
                 <span class="text-sky-300 font-bold">逐個裝入動畫演示進度</span>
                 <span id="val-pack-progress" class="font-bold text-emerald-400 font-mono">100%</span>
               </div>
-              <input type="range" id="in-pack-progress" min="0" max="100" value="100" class="w-full emerald-slider" oninput="stopPackAnimation(); updateModel()">
+              <input type="range" id="in-pack-progress" min="0" max="100" value="100" class="w-full emerald-slider cursor-pointer" oninput="stopPackAnimation(); updateModel()">
             </div>
           </div>
 
           <div class="bg-[#131c2e] p-3.5 rounded-xl border border-slate-800 space-y-2.5">
-            <h3 class="font-bold text-xs text-amber-400 flex items-center gap-1.5">🧮 即時分步算式與答案</h3>
             <div id="formula-tab2" class="space-y-2.5 text-xs"></div>
           </div>
         </div>
@@ -710,6 +708,7 @@
     let activeQuizRole = "student"; // 'student' | 'teacher'
     let activeQuizTopic = "open"; // 'open' | 'pack'
     let selectedOp = null;
+    let activePreset = 1;
 
     const slotState = {
       open_q3_op1: "",
@@ -722,7 +721,7 @@
 
     const PRESET_META = {
       1: { title: "例題 1：無蓋木盒", sub: "22×12×11cm (厚1cm)" },
-      2: { title: "例題 2：無蓋正方體", sub: "14×14×14cm (厚2cm)" },
+      2: { title: "例題 2：盛載小長方體", sub: "無厚20×16×8 裝 4×2×2" },
       3: { title: "例題 3：盛載小長方體", sub: "內10×7×6 裝 3×2×2" },
       4: { title: "例題 4：盛載小正方體", sub: "內15×10×8 裝 3×3×3" }
     };
@@ -932,6 +931,11 @@
       return !!roomControlState.studentCanOperate;
     }
 
+    function isPreset2StudentLocked() {
+      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
+      return !isTeacherView && activePreset === 2;
+    }
+
     function setAppMode(mode) {
       if (mode === "teacher" && !isTeacherUnlocked) {
         requestTeacherAppMode();
@@ -1055,6 +1059,7 @@
     function applyControlStateToUI() {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
       const canOperate = isStudentInteractive();
+      const lockForPreset2 = isPreset2StudentLocked();
 
       const btnStudent = document.getElementById("app-mode-student");
       const btnTeacher = document.getElementById("app-mode-teacher");
@@ -1085,7 +1090,7 @@
       }
 
       const banner = document.getElementById("student-readonly-banner");
-      banner.classList.toggle("hidden", isTeacherView || canOperate);
+      banner.classList.toggle("hidden", isTeacherView || canOperate || lockForPreset2);
 
       [1, 2, 3].forEach(t => {
         const badge = document.getElementById("tab-lock-badge-" + t);
@@ -1128,17 +1133,34 @@
         }
       });
 
-      const interactiveIds = [
-        "in-peel", "in-L", "in-W", "in-H", "in-T",
-        "btn-nolids", "btn-haslid", "btn-play-pack",
-        "pack-SL", "pack-SW", "pack-SH", "in-pack-progress"
-      ];
-      interactiveIds.forEach(id => {
+      // 容器外部尺寸與厚度（學生版在例題 2 一律鎖定）
+      const containerIds = ["in-peel", "in-L", "in-W", "in-H", "in-T", "btn-nolids"];
+      containerIds.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.disabled = !canOperate;
+        if (el) el.disabled = !canOperate || lockForPreset2;
       });
-      const rotateBtn = document.querySelector('button[onclick="rotateSmallBox()"]');
-      if (rotateBtn) rotateBtn.disabled = !canOperate;
+
+      // 小長方體尺寸與擺放（學生版在例題 2 一律鎖定）
+      const smallBoxIds = ["pack-SL", "pack-SW", "pack-SH", "btn-play-pack", "btn-rotate-box"];
+      smallBoxIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = !canOperate || lockForPreset2;
+          el.classList.toggle("opacity-50", el.disabled);
+          el.classList.toggle("cursor-not-allowed", el.disabled);
+        }
+      });
+
+      // 逐個裝入動畫演示進度：學生版在例題 2 永遠可拉動
+      const progressSlider = document.getElementById("in-pack-progress");
+      if (progressSlider) {
+        progressSlider.disabled = !(canOperate || lockForPreset2);
+      }
+
+      const hintContainer = document.getElementById("lock-hint-container");
+      const hintSmallBox = document.getElementById("lock-hint-smallbox");
+      if (hintContainer) hintContainer.classList.toggle("hidden", !lockForPreset2);
+      if (hintSmallBox) hintSmallBox.classList.toggle("hidden", !lockForPreset2);
     }
 
     // =========================================================================
@@ -1322,14 +1344,6 @@
         innerBox.add(new THREE.LineSegments(new THREE.EdgesGeometry(innerGeo), new THREE.LineBasicMaterial({ color: 0x99f6e4 })));
         mainGroup.add(innerBox);
 
-        document.getElementById('formula-tab1').innerHTML = `
-          <div>• <b>內部長：</b> ${L} − (${T} × 2) = <span class="text-sky-300 font-bold">${inL} cm</span></div>
-          <div>• <b>內部闊：</b> ${W} − (${T} × 2) = <span class="text-sky-300 font-bold">${inW} cm</span></div>
-          <div>• <b>內部高（${hasLid ? '有蓋減2層' : '無蓋減1層'}）：</b> ${H} − ${hasLid ? `(${T} × 2)` : T} = <span class="text-amber-300 font-bold">${inH} cm</span></div>
-          <div class="pt-1.5 border-t border-slate-800 text-sm">
-            <b>容器內部容量：</b> ${inL} × ${inW} × ${inH} = <span class="text-emerald-400 font-bold">${vol.toLocaleString()} cm³ (${vol.toLocaleString()} mL)</span>
-          </div>
-        `;
 
       } else if (currentTab === 2) {
         const rawSL = Math.max(1, parseFloat(document.getElementById('pack-SL').value) || 3);
@@ -1385,36 +1399,24 @@
         const naiveDiv = unitVol > 0 ? (innerVol / unitVol).toFixed(1) : "0";
 
         document.getElementById('formula-tab2').innerHTML = `
-          <div class="bg-slate-950/90 p-2.5 rounded-lg border border-slate-800 space-y-1">
-            <div class="text-sky-300 font-bold">① 各邊可放數量（取整數，目前小盒擺放：${sL} × ${sW} × ${sH} cm）：</div>
-            <div>• 長邊：${inL} ÷ ${sL} = ${(inL / sL).toFixed(2).replace(/\.00$/, "")} → <b>${nL} 個</b>（餘 ${Math.max(0, inL - nL * sL).toFixed(1).replace(/\.0$/, "")} cm）</div>
-            <div>• 闊邊：${inW} ÷ ${sW} = ${(inW / sW).toFixed(2).replace(/\.00$/, "")} → <b>${nW} 個</b>（餘 ${Math.max(0, inW - nW * sW).toFixed(1).replace(/\.0$/, "")} cm）</div>
-            <div>• 高邊：${inH} ÷ ${sH} = ${(inH / sH).toFixed(2).replace(/\.00$/, "")} → <b>${nH} 層</b>（餘 ${Math.max(0, inH - nH * sH).toFixed(1).replace(/\.0$/, "")} cm）</div>
-          </div>
           <div class="bg-slate-950/90 p-2.5 rounded-lg border border-emerald-500/30 space-y-1">
-            <div class="text-emerald-300 font-bold">② 最多可裝入總數（目前畫面顯示 ${visibleCount} / ${maxCount} 個）：</div>
-            <div class="text-sm font-bold text-white">${nL} × ${nW} × ${nH} = <span class="text-emerald-400">${maxCount} 個</span></div>
+            <div class="text-emerald-300 font-bold">最多可裝入總數（目前畫面顯示 <span class="text-white">${visibleCount}</span> / ${maxCount} 個）：</div>
+            <div class="text-sm font-bold text-white">目前顯示：<span class="text-emerald-400">${visibleCount} 個</span> <span class="text-xs font-normal text-slate-400">（最多可裝入 ${maxCount} 個）</span></div>
           </div>
           <div class="bg-slate-950/90 p-2.5 rounded-lg border border-amber-500/30 space-y-1">
-            <div class="text-amber-300 font-bold">③ 剩餘空隙與迷思對照：</div>
-            <div>• 內部容量 ${innerVol.toLocaleString()} cm³ − 已用 ${usedVol.toLocaleString()} cm³ = <span class="text-amber-300 font-bold">${wastedVol.toLocaleString()} cm³</span> 剩餘空隙</div>
-            <div class="text-slate-400">• 若直接以總容積相除（${innerVol} ÷ ${unitVol} ≈ ${naiveDiv}），會忽略邊長餘數放不下完整小盒的限制。</div>
+            <div class="text-amber-300 font-bold">剩餘空隙與迷思對照：</div>
+            <div class="text-slate-300">• 若直接以總容積相除，需留意各邊是否剛好整除，否則邊長餘數會留下放不下完整小盒的空隙。</div>
           </div>
         `;
       }
     }
 
     function setLid(lid) {
-      if (!isStudentInteractive()) return;
-      hasLid = lid;
+      if (!isStudentInteractive() || isPreset2StudentLocked()) return;
+      hasLid = false;
       const btnNo = document.getElementById('btn-nolids');
-      const btnHas = document.getElementById('btn-haslid');
-      if (lid) {
-        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
-        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
-      } else {
+      if (btnNo) {
         btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
-        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
       }
       updateModel();
     }
@@ -1453,7 +1455,7 @@
     }
 
     function rotateSmallBox() {
-      if (!isStudentInteractive()) return;
+      if (!isStudentInteractive() || isPreset2StudentLocked()) return;
       boxRotationState = (boxRotationState + 1) % 3;
       updateModel();
     }
@@ -1473,7 +1475,7 @@
     }
 
     function playPackAnimation() {
-      if (!isStudentInteractive()) return;
+      if (!isStudentInteractive() || isPreset2StudentLocked()) return;
       if (packAnimTimer) {
         stopPackAnimation();
         return;
@@ -1505,6 +1507,7 @@
         return;
       }
 
+      activePreset = id;
       stopPackAnimation();
       boxRotationState = 0;
 
@@ -1516,16 +1519,20 @@
         document.getElementById('in-H').value = 11;
         document.getElementById('in-T').value = 1;
         document.getElementById('in-peel').value = 35;
-        document.getElementById('ai-prompt-hint').innerText = "例題 1（無蓋木盒）：外長 22、外闊 12、外高 11，壁厚 1 cm。左右與前後各有 1 層厚，但無蓋只有底部 1 層厚，所以內高是 11 − 1 = 10 cm。";
+        document.getElementById('ai-prompt-hint').innerText = "例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？";
       } else if (id === 2) {
-        switchTab(1, true);
+        switchTab(2, true);
         hasLid = false;
-        document.getElementById('in-L').value = 14;
-        document.getElementById('in-W').value = 14;
-        document.getElementById('in-H').value = 14;
-        document.getElementById('in-T').value = 2;
-        document.getElementById('in-peel').value = 30;
-        document.getElementById('ai-prompt-hint').innerText = "例題 2（無蓋正方體）：外邊長 14 cm，壁厚 2 cm。內長與內闊各減兩層厚（14 − 4 = 10 cm），但無蓋內高只減一層底厚（14 − 2 = 12 cm）。";
+        document.getElementById('in-T').value = 0;
+        document.getElementById('in-L').value = 20;
+        document.getElementById('in-W').value = 16;
+        document.getElementById('in-H').value = 8;
+        document.getElementById('in-peel').value = 0;
+        document.getElementById('pack-SL').value = 4;
+        document.getElementById('pack-SW').value = 2;
+        document.getElementById('pack-SH').value = 2;
+        document.getElementById('in-pack-progress').value = 100;
+        document.getElementById('ai-prompt-hint').innerText = "例題2（盛載小長方體）：一個沒有厚度的長方體，長20cm、闊16cm、高8cm，裝入長4cm、闊2cm、高2cm的小長方體。請拉動「逐個裝入動畫演示進度」觀察裝載過程！";
       } else if (id === 3) {
         switchTab(2, true);
         hasLid = false;
@@ -1537,7 +1544,7 @@
         document.getElementById('pack-SW').value = 2;
         document.getElementById('pack-SH').value = 2;
         document.getElementById('in-pack-progress').value = 100;
-        document.getElementById('ai-prompt-hint').innerText = "例題 3（盛載小長方體）：內部 10 × 7 × 6 裝 3 × 2 × 2。長可放 3 個（餘 1），闊可放 3 個（餘 1），高可放 3 層，共 3 × 3 × 3 = 27 個。";
+        document.getElementById('ai-prompt-hint').innerText = "例題3：一個內長10cm、內闊7cm、內高6cm的容器，最多可盛載多少個長3cm、闊2cm、高2cm的小長方體？";
       } else if (id === 4) {
         switchTab(2, true);
         hasLid = false;
@@ -1549,19 +1556,15 @@
         document.getElementById('pack-SW').value = 3;
         document.getElementById('pack-SH').value = 3;
         document.getElementById('in-pack-progress').value = 100;
-        document.getElementById('ai-prompt-hint').innerText = "例題 4（盛載小正方體）：內部 15 × 10 × 8 裝邊長 3 cm 小正方體。高邊 8 ÷ 3 = 2 餘 2，只能放 2 層；最多可放 5 × 3 × 2 = 30 個。";
+        document.getElementById('ai-prompt-hint').innerText = "例題4：一個內長15cm、內闊10cm、內高8cm的容器，最多可盛載多少個邊長3cm的小正方體？";
       }
 
       const btnNo = document.getElementById('btn-nolids');
-      const btnHas = document.getElementById('btn-haslid');
-      if (hasLid) {
-        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
-        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
-      } else {
+      if (btnNo) {
         btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
-        btnHas.className = "px-3 py-1 rounded-md text-xs font-bold text-slate-400";
       }
 
+      applyControlStateToUI();
       updateModel();
     }
 
@@ -1584,7 +1587,6 @@
 
       const view3d = document.getElementById('view-3d-wrapper');
       const viewQuiz = document.getElementById('view-quiz-wrapper');
-      const panel1 = document.getElementById('panel-tab-1');
       const panel2 = document.getElementById('panel-tab-2');
 
       if (tab === 3) {
@@ -1602,10 +1604,8 @@
         view3d.classList.remove('hidden');
         viewQuiz.classList.add('hidden');
         if (tab === 1) {
-          panel1.classList.remove('hidden');
           panel2.classList.add('hidden');
         } else {
-          panel1.classList.add('hidden');
           panel2.classList.remove('hidden');
         }
         const legend = document.getElementById('canvas-legend');
