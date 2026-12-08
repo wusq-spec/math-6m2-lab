@@ -249,9 +249,16 @@
               <span id="val-peel" class="text-xs font-mono font-bold text-amber-300 w-9 text-right">0%</span>
             </div>
 
-            <button onclick="toggleLabels()" id="btn-labels" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
-              尺寸標註：關
-            </button>
+            <!-- 尺寸標註分為兩部份：外長 與 內長 -->
+            <div class="inline-flex items-center gap-1.5 bg-slate-950/80 p-1 rounded-lg border border-slate-700/80">
+              <span class="text-[11px] text-slate-400 pl-1.5 font-semibold">尺寸標註：</span>
+              <button onclick="toggleOuterLabels()" id="btn-outer-labels" class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition">
+                外長：關
+              </button>
+              <button onclick="toggleInnerLabels()" id="btn-inner-labels" class="px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition">
+                內長：關
+              </button>
+            </div>
           </div>
 
           <div class="flex gap-1.5">
@@ -1223,7 +1230,8 @@
     let currentTab = 1;
     let hasLid = false;
     let isXray = true;
-    let showLabels = false;
+    let showOuterLabels = false;
+    let showInnerLabels = false;
     let boxRotationState = 0;
     let labelAnchors = [];
     let packAnimTimer = null;
@@ -1274,7 +1282,7 @@
 
     function update2DLabels() {
       const overlay = document.getElementById('labels-overlay');
-      if (!showLabels || currentTab === 3) {
+      if ((!showOuterLabels && !showInnerLabels) || currentTab === 3) {
         overlay.innerHTML = "";
         return;
       }
@@ -1284,6 +1292,8 @@
 
       let html = "";
       labelAnchors.forEach(item => {
+        if (item.type === 'outer' && !showOuterLabels) return;
+        if (item.type === 'inner' && !showInnerLabels) return;
         const vec = item.pos.clone().project(camera);
         if (vec.z < 1) {
           const x = (vec.x * 0.5 + 0.5) * w;
@@ -1299,6 +1309,19 @@
         mainGroup.remove(mainGroup.children[0]);
       }
       labelAnchors = [];
+    }
+
+    function addDimensionLine(p1, p2, tickDir, colorHex) {
+      const mat = new THREE.LineBasicMaterial({ color: colorHex });
+      mainGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([p1, p2]), mat));
+
+      const t1a = p1.clone().addScaledVector(tickDir, -0.45);
+      const t1b = p1.clone().addScaledVector(tickDir, 0.45);
+      mainGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([t1a, t1b]), mat));
+
+      const t2a = p2.clone().addScaledVector(tickDir, -0.45);
+      const t2b = p2.clone().addScaledVector(tickDir, 0.45);
+      mainGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([t2a, t2b]), mat));
     }
 
     function addWallWithEdges(geo, mat, edgeColor, x, y, z) {
@@ -1380,13 +1403,32 @@
 
       buildOuterContainer(L, W, H, T, peelRatio);
 
+      // 繪製對應的「外長」與「內長」3D 指示線段
+      if (showOuterLabels) {
+        const outY = -H / 2 - 0.85 - peelOffset;
+        const outZ = W / 2 + 0.85 + peelOffset;
+        const outX = L / 2 + 0.85 + peelOffset;
+        const backZ = -W / 2 - 0.6 - peelOffset;
+        addDimensionLine(new THREE.Vector3(-L / 2, outY, outZ), new THREE.Vector3(L / 2, outY, outZ), new THREE.Vector3(0, 0, 1), 0xf59e0b);
+        addDimensionLine(new THREE.Vector3(outX, outY, -W / 2), new THREE.Vector3(outX, outY, W / 2), new THREE.Vector3(1, 0, 0), 0xf59e0b);
+        addDimensionLine(new THREE.Vector3(outX, -H / 2, backZ), new THREE.Vector3(outX, H / 2, backZ), new THREE.Vector3(1, 0, 0), 0xf59e0b);
+      }
+
+      if (showInnerLabels) {
+        const topY = innerCenterY + inH / 2 + 0.15;
+        const botY = innerCenterY - inH / 2;
+        addDimensionLine(new THREE.Vector3(-inL / 2, topY, inW / 2), new THREE.Vector3(inL / 2, topY, inW / 2), new THREE.Vector3(0, 0, 1), 0x38bdf8);
+        addDimensionLine(new THREE.Vector3(inL / 2, topY, -inW / 2), new THREE.Vector3(inL / 2, topY, inW / 2), new THREE.Vector3(1, 0, 0), 0x38bdf8);
+        addDimensionLine(new THREE.Vector3(-inL / 2, botY, inW / 2), new THREE.Vector3(-inL / 2, innerCenterY + inH / 2, inW / 2), new THREE.Vector3(1, 0, 0), 0x38bdf8);
+      }
+
       labelAnchors = [
-        { text: `外長 ${L} cm`, type: 'outer', pos: new THREE.Vector3(0, -H/2 - 1.2 - peelOffset, W/2 + 1.2 + peelOffset) },
-        { text: `外闊 ${W} cm`, type: 'outer', pos: new THREE.Vector3(L/2 + 1.5 + peelOffset, -H/2 - 1.2 - peelOffset, 0) },
-        { text: `外高 ${H} cm`, type: 'outer', pos: new THREE.Vector3(L/2 + 1.5 + peelOffset, 0, -W/2 - peelOffset) },
-        { text: `內長 ${inL} cm`, type: 'inner', pos: new THREE.Vector3(0, innerCenterY + inH/2 + 0.6, 0) },
-        { text: `內闊 ${inW} cm`, type: 'inner', pos: new THREE.Vector3(inL/2 + 0.6, innerCenterY + inH/2 + 0.4, 0) },
-        { text: `內高 ${inH} cm`, type: 'inner', pos: new THREE.Vector3(0, innerCenterY, 0) }
+        { text: `外長 ${L} cm`, type: 'outer', pos: new THREE.Vector3(0, -H / 2 - 1.45 - peelOffset, W / 2 + 1.45 + peelOffset) },
+        { text: `外闊 ${W} cm`, type: 'outer', pos: new THREE.Vector3(L / 2 + 1.65 + peelOffset, -H / 2 - 1.45 - peelOffset, 0) },
+        { text: `外高 ${H} cm`, type: 'outer', pos: new THREE.Vector3(L / 2 + 1.75 + peelOffset, 0, -W / 2 - 0.6 - peelOffset) },
+        { text: `內長 ${inL} cm`, type: 'inner', pos: new THREE.Vector3(0, innerCenterY + inH / 2 + 0.6, inW / 2) },
+        { text: `內闊 ${inW} cm`, type: 'inner', pos: new THREE.Vector3(inL / 2 + 0.45, innerCenterY + inH / 2 + 0.6, 0) },
+        { text: `內高 ${inH} cm`, type: 'inner', pos: new THREE.Vector3(-inL / 2 - 0.55, innerCenterY, inW / 2 + 0.35) }
       ];
 
       if (currentTab === 1) {
@@ -1477,13 +1519,25 @@
       updateModel();
     }
 
-    function toggleLabels() {
-      showLabels = !showLabels;
-      const btn = document.getElementById('btn-labels');
-      btn.innerText = showLabels ? "尺寸標註：開" : "尺寸標註：關";
-      btn.className = showLabels
-        ? "px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white border border-indigo-400 transition"
-        : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition";
+    function toggleOuterLabels() {
+      showOuterLabels = !showOuterLabels;
+      const btn = document.getElementById('btn-outer-labels');
+      btn.innerText = showOuterLabels ? "外長：開" : "外長：關";
+      btn.className = showOuterLabels
+        ? "px-2.5 py-1 rounded-md text-xs font-bold bg-amber-600 text-white border border-amber-400 transition"
+        : "px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 text-amber-200 border border-slate-700 transition";
+      updateModel();
+      update2DLabels();
+    }
+
+    function toggleInnerLabels() {
+      showInnerLabels = !showInnerLabels;
+      const btn = document.getElementById('btn-inner-labels');
+      btn.innerText = showInnerLabels ? "內長：開" : "內長：關";
+      btn.className = showInnerLabels
+        ? "px-2.5 py-1 rounded-md text-xs font-bold bg-sky-600 text-white border border-sky-400 transition"
+        : "px-2.5 py-1 rounded-md text-xs font-bold bg-slate-800 hover:bg-slate-700 text-sky-200 border border-slate-700 transition";
+      updateModel();
       update2DLabels();
     }
 
