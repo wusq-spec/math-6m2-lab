@@ -7,6 +7,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <!-- PDF.js 支援老師隨時匯入其他自訂 PDF 簡報 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <!-- Ably PubSub Device SDK (相容 MAU 計費方案的瀏覽器端 SDK，支援多來源備援與 ESM/UMD 自動掛載) -->
   <script>
     (function () {
@@ -72,6 +74,7 @@
   <style>
     body { font-family: 'PingFang HK', 'Microsoft JhengHei', sans-serif; background-color: #0b1120; color: #f8fafc; }
     #canvas-container { width: 100%; height: 470px; border-radius: 0.85rem; overflow: hidden; position: relative; background: radial-gradient(circle at center, #162238 0%, #070b14 100%); }
+    .tab-active-0 { background: linear-gradient(135deg, #d97706, #b45309); color: white; border-color: #fbbf24; box-shadow: 0 0 15px rgba(251, 191, 36, 0.25); }
     .tab-active-1 { background: linear-gradient(135deg, #0284c7, #0369a1); color: white; border-color: #38bdf8; box-shadow: 0 0 15px rgba(56, 189, 248, 0.25); }
     .tab-active-2 { background: linear-gradient(135deg, #059669, #047857); color: white; border-color: #34d399; box-shadow: 0 0 15px rgba(52, 211, 153, 0.25); }
     .tab-active-3 { background: linear-gradient(135deg, #7c3aed, #6d28d9); color: white; border-color: #a78bfa; box-shadow: 0 0 15px rgba(167, 139, 250, 0.25); }
@@ -121,6 +124,14 @@
       border-color: #38bdf8;
       background-color: rgba(2, 132, 199, 0.22);
     }
+    .slide-stage {
+      aspect-ratio: 16 / 9;
+      min-height: 410px;
+      background: radial-gradient(circle at top right, #1e293b 0%, #0f172a 55%, #090d16 100%);
+    }
+    .thumb-scroll::-webkit-scrollbar { height: 6px; }
+    .thumb-scroll::-webkit-scrollbar-track { background: #0f172a; border-radius: 999px; }
+    .thumb-scroll::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -135,12 +146,12 @@
           <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-semibold">AI 視覺化教學</span>
           <span id="conn-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">本機模式（未填 Ably Key）</span>
         </div>
-        <p class="text-xs text-slate-400 mt-0.5">學習單位 6M2：有厚度容器內部容量・小長方體裝載空間優化</p>
+        <p class="text-xs text-slate-400 mt-0.5">學習單位 6M2：教學簡報・有厚度容器內部容量・小長方體裝載空間優化</p>
       </div>
     </div>
 
-    <!-- 全域老師 / 學生版切換 + 三大分頁切換 -->
-    <div class="flex flex-wrap items-center gap-3">
+    <!-- 全域老師 / 學生版切換 + 四大分頁切換 -->
+    <div class="flex flex-wrap items-center gap-2.5">
       <div class="inline-flex rounded-xl bg-slate-950 p-1 border border-slate-700/80">
         <button onclick="setAppMode('student')" id="app-mode-student" class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-sky-600 text-white transition">
           🎒 學生版
@@ -151,7 +162,11 @@
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <button onclick="switchTab(1)" id="tab-btn-1" class="tab-active-1 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
+        <button onclick="switchTab(0)" id="tab-btn-0" class="tab-active-0 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
+          <span>0. 教學簡報</span>
+          <span id="tab-lock-badge-0" class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50">17 頁</span>
+        </button>
+        <button onclick="switchTab(1)" id="tab-btn-1" class="tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>1. 容器厚度與內部容量</span>
           <span id="tab-lock-badge-1" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">已開放</span>
         </button>
@@ -172,7 +187,7 @@
     <!-- 全域老師版密碼驗證列 -->
     <div id="global-teacher-pin-box" class="hidden max-w-md mx-auto w-full bg-[#131c2e] p-5 rounded-2xl border border-amber-500/40 shadow-xl">
       <h3 class="text-base font-bold text-amber-400 mb-2">🔐 切換至「老師版」密碼驗證</h3>
-      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可一鍵解鎖或鎖定學生版的例題 1～4 與分頁。</p>
+      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可同步控制簡報翻頁、解鎖或鎖定學生版的例題 1～4 與分頁。</p>
       <div class="flex gap-2">
         <input type="password" id="global-teacher-pin-input" inputmode="numeric" maxlength="10" placeholder="輸入教師密碼" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono tracking-widest" onkeydown="if(event.key==='Enter') verifyGlobalTeacherPin()">
         <button onclick="verifyGlobalTeacherPin()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">解鎖老師版</button>
@@ -181,18 +196,21 @@
       <div id="global-teacher-pin-error" class="hidden text-xs text-rose-400 mt-2">密碼錯誤，請重新輸入。</div>
     </div>
 
-    <!-- 老師版專屬控制台：一鍵解鎖 / 鎖定學生版例題 1, 2, 3, 4 與分頁 -->
+    <!-- 老師版專屬控制台 -->
     <div id="teacher-preset-unlock-bar" class="hidden bg-gradient-to-r from-[#17223b] via-[#131c2e] to-[#17223b] p-4 rounded-2xl border border-amber-500/50 shadow-lg">
       <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
         <div>
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="text-sm font-bold text-amber-300">👩‍🏫 老師版控制中心：學生版操作與題目權限管理</span>
+            <span class="text-sm font-bold text-amber-300">👩‍🏫 老師版控制中心：簡報同步、學生操作與題目權限管理</span>
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Ably 即時同步學生版</span>
             <span id="teacher-student-op-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 font-bold">學生端目前：唯讀鎖定中</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">點選「🔓 開放學生控制」後，學生平板即可直接操作 3D 滑桿、厚度／蓋子、小盒裝載與動畫進度；點選「🔒 鎖定學生控制」則恢復學生唯讀。</p>
+          <p class="text-xs text-slate-400 mt-0.5">老師在「0. 教學簡報」翻頁時會自動同步至學生平板；點選「🔓 開放學生控制」可讓學生自行操作 3D 模型。</p>
         </div>
         <div class="flex flex-wrap gap-2">
+          <button type="button" id="btn-toggle-slide-sync" onclick="toggleSlideFollowTeacher()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
+            📡 簡報翻頁：跟隨老師同步
+          </button>
           <button type="button" id="btn-toggle-student-operate" onclick="toggleStudentCanOperate()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition">
             🔒 學生操作：已鎖定（點擊開放）
           </button>
@@ -212,7 +230,7 @@
 
       <div class="mt-3.5 pt-3.5 border-t border-slate-800/90">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（鎖定例題 1～4 時學生端保留原畫面；鎖定分頁 2～3 時返回分頁 1）</span>
+          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制</span>
           <div class="flex gap-2">
             <button type="button" onclick="setAllTabsUnlocked(true)" class="px-2.5 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
               🔓 全部解鎖（1～3）
@@ -226,12 +244,69 @@
       </div>
     </div>
 
+    <!-- ==================== 分頁 0：教學簡報（方案 1 整合） ==================== -->
+    <div id="view-slides-wrapper" class="flex flex-col gap-3">
+      <!-- 頂部簡報工具列 -->
+      <div class="bg-[#131c2e] p-3 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="prevSlide()" id="btn-slide-prev" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs md:text-sm font-bold border border-slate-700 transition">
+            ⬅️ 上一頁
+          </button>
+          <span id="slide-counter" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-amber-500/40 text-amber-300 font-mono font-bold text-xs md:text-sm">
+            第 1 / 17 頁
+          </span>
+          <button onclick="nextSlide()" id="btn-slide-next" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs md:text-sm font-bold transition">
+            下一頁 ➡️
+          </button>
+          <span id="slide-sync-badge" class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
+            📡 學生端已同步跟隨老師頁碼
+          </span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer transition">
+            📂 載入其他 PDF
+            <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden" onchange="handleCustomPdfUpload(event)">
+          </label>
+          <button onclick="switchToBuiltInDeck()" id="btn-builtin-deck" class="hidden px-3 py-1.5 rounded-lg bg-amber-600/30 hover:bg-amber-600/50 text-amber-200 border border-amber-500/40 text-xs font-bold transition">
+            📑 返回內建 17 頁簡報
+          </button>
+          <button onclick="toggleSlideFullscreen()" class="px-3 py-1.5 rounded-lg bg-indigo-600/80 hover:bg-indigo-500 text-white text-xs font-bold transition">
+            ⛶ 全螢幕簡報
+          </button>
+        </div>
+      </div>
+
+      <!-- 簡報主舞台（16:9 寬螢幕） -->
+      <div id="slide-stage-container" class="slide-stage w-full rounded-2xl border border-slate-700/80 shadow-2xl p-6 md:p-10 flex flex-col justify-between relative overflow-hidden">
+        <!-- 內建 17 頁互動教學簡報內容 -->
+        <div id="builtin-slide-content" class="flex-1 flex flex-col justify-center"></div>
+
+        <!-- 若老師自行匯入其他 PDF 時使用的 Canvas 畫布 -->
+        <div id="custom-pdf-canvas-wrap" class="hidden flex-1 flex items-center justify-center overflow-auto">
+          <canvas id="custom-pdf-canvas" class="max-h-[520px] w-auto rounded-lg shadow-xl border border-slate-700"></canvas>
+        </div>
+
+        <!-- 簡報底部導覽資訊 -->
+        <div class="pt-4 mt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <span>香港四邑商工總會新會商會學校・六年級數學（6A）單元七：容量與體積</span>
+          <span>⌨️ 提示：按鍵盤 ← / → 方向鍵可快速翻頁</span>
+        </div>
+      </div>
+
+      <!-- 底部投影片縮圖快速跳頁列 -->
+      <div class="bg-[#131c2e] p-3 rounded-xl border border-slate-800">
+        <div class="text-xs font-bold text-slate-400 mb-2">📑 投影片快速跳頁（點擊縮圖直接切換）</div>
+        <div id="slide-thumbnails" class="thumb-scroll flex gap-2 overflow-x-auto pb-1.5"></div>
+      </div>
+    </div>
+
     <!-- ==================== 分頁 1 & 2 共用主版面 ==================== -->
-    <div id="student-readonly-banner" class="bg-rose-950/50 border border-rose-500/50 text-rose-200 px-4 py-2.5 rounded-xl text-xs md:text-sm flex flex-wrap items-center justify-between gap-2">
+    <div id="student-readonly-banner" class="hidden bg-rose-950/50 border border-rose-500/50 text-rose-200 px-4 py-2.5 rounded-xl text-xs md:text-sm flex flex-wrap items-center justify-between gap-2">
       <span>🔒 <b>學生版唯讀鎖定中：</b>老師已鎖定學生端操作，目前只可觀看畫面，無法拉動任何拉桿或更改設定；請等待老師開放操作。</span>
       <span class="text-[11px] px-2 py-0.5 rounded bg-rose-900/70 border border-rose-400/40 font-semibold">唯讀模式</span>
     </div>
-    <div id="view-3d-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div id="view-3d-wrapper" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
       
       <!-- 左側 3D 畫布與底部提問列 -->
       <div class="lg:col-span-7 flex flex-col gap-3">
@@ -284,6 +359,9 @@
             <div class="flex items-center gap-2 text-xs md:text-sm font-bold text-indigo-300">
               <span>💡 AI 課堂互動提問與迷思診斷</span>
             </div>
+            <button onclick="switchTab(0)" class="px-2.5 py-1 rounded-lg bg-amber-600/25 hover:bg-amber-600/40 text-amber-300 border border-amber-500/40 text-xs font-bold transition">
+              📖 返回教學簡報
+            </button>
           </div>
           <p id="ai-prompt-hint" class="text-xs md:text-sm text-slate-200 leading-relaxed">
             例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？
@@ -697,6 +775,413 @@
 
   <script>
     // =========================================================================
+    // 0. 內建《小六數學：容量與體積》17 頁教學簡報資料（與附件 PDF 100% 對應）
+    // =========================================================================
+    const BUILTIN_SLIDES = [
+      {
+        title: "單元七：容量與體積",
+        tag: "封面",
+        html: `
+          <div class="text-center space-y-5 max-w-3xl mx-auto">
+            <div class="inline-block px-4 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-sm font-bold tracking-wider">
+              香港四邑商工總會新會商會學校・六年級數學（6A）
+            </div>
+            <h2 class="text-4xl md:text-5xl font-extrabold text-white tracking-tight leading-tight">
+              單元七：容量與體積
+            </h2>
+            <p class="text-xl md:text-2xl text-sky-300 font-bold">
+              有厚度無蓋容器・小長方體裝載大挑戰
+            </p>
+            <div class="pt-4 flex flex-wrap justify-center gap-3">
+              <button onclick="nextSlide()" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base shadow-lg transition">
+                開始課堂簡報 ➡️
+              </button>
+              <button onclick="switchTab(1)" class="px-6 py-3 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-400/50 font-bold text-base transition">
+                🧊 直接進入 3D 實驗室
+              </button>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "溫故知新",
+        tag: "第 2 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full space-y-6">
+            <div class="flex items-center gap-3">
+              <span class="px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-500/40 text-xs font-bold">溫故知新</span>
+              <h2 class="text-2xl md:text-3xl font-extrabold text-white">體積公式與容量單位換算</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div class="bg-slate-900/90 border border-sky-500/40 rounded-2xl p-6 text-center space-y-3 shadow-lg">
+                <div class="text-3xl">📦</div>
+                <div class="text-lg font-bold text-sky-300">長方體體積</div>
+                <div class="text-2xl font-extrabold text-white bg-slate-950 py-3 rounded-xl border border-slate-800">長 × 闊 × 高</div>
+              </div>
+              <div class="bg-slate-900/90 border border-emerald-500/40 rounded-2xl p-6 text-center space-y-3 shadow-lg">
+                <div class="text-3xl">💧</div>
+                <div class="text-lg font-bold text-emerald-300">毫升換算</div>
+                <div class="text-2xl font-extrabold text-white bg-slate-950 py-3 rounded-xl border border-slate-800">1 cm³ = 1 mL</div>
+              </div>
+              <div class="bg-slate-900/90 border border-amber-500/40 rounded-2xl p-6 text-center space-y-3 shadow-lg">
+                <div class="text-3xl">🧴</div>
+                <div class="text-lg font-bold text-amber-300">公升換算</div>
+                <div class="text-2xl font-extrabold text-white bg-slate-950 py-3 rounded-xl border border-slate-800">1000 cm³ = 1 L</div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "思考題：無蓋容器容量",
+        tag: "第 3 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full space-y-6">
+            <div class="bg-amber-500/15 border border-amber-400/50 rounded-2xl p-5">
+              <div class="text-xs font-bold text-amber-300 mb-1">🤔 課堂思考題</div>
+              <h2 class="text-2xl md:text-3xl font-extrabold text-white">有厚度的「無蓋」容器容量，將外部長闊高直接相乘是容量嗎？</h2>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+              <div class="bg-slate-900/90 border border-slate-700 rounded-2xl p-6 flex flex-col items-center justify-center">
+                <svg viewBox="0 0 260 170" class="w-full max-w-[250px]">
+                  <polygon points="30,50 170,25 230,55 90,85" fill="none" stroke="#f59e0b" stroke-width="3"/>
+                  <polygon points="30,50 90,85 90,150 30,115" fill="#92400e" fill-opacity="0.65" stroke="#f59e0b" stroke-width="2"/>
+                  <polygon points="90,85 230,55 230,120 90,150" fill="#b45309" fill-opacity="0.55" stroke="#f59e0b" stroke-width="2"/>
+                  <polygon points="52,54 166,34 208,56 94,76" fill="#2dd4bf" fill-opacity="0.45" stroke="#5eead4" stroke-width="2"/>
+                </svg>
+                <span class="text-xs text-amber-300 font-bold mt-2">有厚度的無蓋木盒示意圖</span>
+              </div>
+              <div class="bg-rose-950/40 border border-rose-500/50 rounded-2xl p-6 space-y-4">
+                <div class="text-3xl font-extrabold text-rose-400">❌ 不是！</div>
+                <ul class="space-y-3 text-lg text-slate-100 font-semibold">
+                  <li>• 木板本身佔用了空間</li>
+                  <li>• 裝水空間只在木盒<span class="text-teal-300 font-extrabold">「內部」</span></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "重點一・3D 剝離木板觀察",
+        tag: "第 4 頁",
+        html: `
+          <div class="max-w-3xl mx-auto text-center space-y-6">
+            <span class="px-4 py-1.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-400/50 text-sm font-bold">重點一・3D 視覺化探究</span>
+            <h2 class="text-3xl md:text-4xl font-extrabold text-white">3D 剝離木板觀察：有厚度的「無蓋」容器</h2>
+            <p class="text-base md:text-lg text-slate-300">透過 3D 剝離外層木板，觀察左、右、前、後及底部木板如何影響內部空間。</p>
+            <div class="pt-2">
+              <button onclick="openSlidePreset(1, true)" class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base shadow-xl transition">
+                💥 立即開啟 3D 剝離木板互動模型
+              </button>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "計算內部尺寸：減去幾層厚度？",
+        tag: "第 5 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full space-y-6">
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white text-center">計算內部尺寸：要減去幾層厚度？</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+              <div class="bg-slate-900/90 border border-sky-500/40 rounded-2xl p-5 space-y-3">
+                <div class="text-lg font-extrabold text-sky-300">內部長</div>
+                <div class="text-xl font-extrabold text-white bg-slate-950 p-3 rounded-xl border border-slate-800">外長 − 厚度 × 2</div>
+                <div class="text-sm text-amber-300 font-semibold">⬅️➡️ 減去左、右兩面牆</div>
+              </div>
+              <div class="bg-slate-900/90 border border-sky-500/40 rounded-2xl p-5 space-y-3">
+                <div class="text-lg font-extrabold text-sky-300">內部闊</div>
+                <div class="text-xl font-extrabold text-white bg-slate-950 p-3 rounded-xl border border-slate-800">外闊 − 厚度 × 2</div>
+                <div class="text-sm text-amber-300 font-semibold">⬆️⬇️ 減去前、後兩面牆</div>
+              </div>
+              <div class="bg-slate-900/90 border border-amber-500/60 rounded-2xl p-5 space-y-3 shadow-lg">
+                <div class="text-lg font-extrabold text-amber-300">內部高（無蓋）</div>
+                <div class="text-xl font-extrabold text-white bg-slate-950 p-3 rounded-xl border border-amber-500/40">外高 − 厚度 × 1</div>
+                <div class="text-sm text-emerald-300 font-bold">⬇️ 沒有蓋子，只減去底板！</div>
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 1：無蓋木盒（題目）",
+        tag: "第 6 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-4">
+              <span class="px-3 py-1 rounded-lg bg-sky-500/20 text-sky-300 border border-sky-400/40 text-xs font-bold">例題 1・題目</span>
+              <h2 class="text-2xl md:text-3xl font-extrabold text-white">無蓋木盒（厚 1 cm）</h2>
+              <div class="bg-slate-900/90 p-5 rounded-2xl border border-slate-700 space-y-2.5 text-base md:text-lg">
+                <div>• <span class="text-amber-300 font-bold">外部尺寸：</span>長 22 cm・闊 12 cm・高 11 cm</div>
+                <div>• <span class="text-sky-300 font-bold">木板厚度：</span>1 cm（無蓋）</div>
+                <div class="pt-2 text-emerald-300 font-extrabold">問：這個無蓋木盒的容量是多少？</div>
+              </div>
+              <button onclick="openSlidePreset(1, false)" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow transition">
+                🧊 在 3D 實驗室檢視例題 1
+              </button>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 flex flex-col items-center">
+              <svg viewBox="0 0 280 190" class="w-full max-w-[270px]">
+                <polygon points="35,55 185,25 245,58 95,88" fill="#78350f" fill-opacity="0.4" stroke="#f59e0b" stroke-width="2.5"/>
+                <polygon points="35,55 95,88 95,165 35,132" fill="#92400e" fill-opacity="0.75" stroke="#f59e0b" stroke-width="2"/>
+                <polygon points="95,88 245,58 245,135 95,165" fill="#b45309" fill-opacity="0.65" stroke="#f59e0b" stroke-width="2"/>
+                <polygon points="56,58 180,34 224,58 100,82" fill="#2dd4bf" fill-opacity="0.55" stroke="#99f6e4" stroke-width="2"/>
+                <text x="155" y="172" fill="#fde68a" font-size="13" font-weight="bold">外長 22 cm</text>
+                <text x="210" y="108" fill="#fde68a" font-size="13" font-weight="bold">外高 11 cm</text>
+              </svg>
+              <span class="text-xs text-slate-400 mt-1">外部長 22 cm × 闊 12 cm × 高 11 cm（壁厚 1 cm）</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 1：無蓋木盒（詳解）",
+        tag: "第 7 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-3">
+              <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold">例題 1・解題步驟</span>
+              <h2 class="text-2xl font-extrabold text-white">先求內長、內闊、內高</h2>
+              <div class="bg-slate-900/95 p-4 rounded-2xl border border-sky-500/40 space-y-2.5 text-base font-bold">
+                <div class="text-sky-300">內長：22 − (1 × 2) = <span class="text-white text-xl">20 cm</span></div>
+                <div class="text-sky-300">內闊：12 − (1 × 2) = <span class="text-white text-xl">10 cm</span></div>
+                <div class="text-amber-300">內高：11 − 1 = <span class="text-white text-xl">10 cm</span> <span class="text-xs font-normal text-slate-400">（無蓋只減底厚）</span></div>
+                <div class="pt-2 border-t border-slate-800 text-emerald-400 text-xl">
+                  容量：20 × 10 × 10 = 2000 cm³
+                </div>
+              </div>
+            </div>
+            <div class="bg-slate-950/90 border border-emerald-500/30 rounded-2xl p-5 flex flex-col items-center space-y-3">
+              <div class="text-sm font-bold text-teal-300">內部容量空間：20 cm × 10 cm × 10 cm</div>
+              <button onclick="openSlidePreset(1, false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">
+                🧊 開啟 3D 核對「內長 / 外長」標註
+              </button>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "解題口訣（一）",
+        tag: "第 8 頁",
+        html: `
+          <div class="max-w-3xl mx-auto text-center space-y-6 bg-gradient-to-br from-sky-950/70 to-slate-900/90 p-8 md:p-12 rounded-3xl border border-sky-400/50 shadow-2xl">
+            <span class="px-4 py-1 rounded-full bg-sky-500/20 text-sky-300 text-sm font-bold">💡 解題口訣（一）</span>
+            <div class="text-3xl md:text-5xl font-extrabold text-white leading-snug tracking-wide">
+              求內容量先減厚<br>
+              <span class="text-amber-300">先求內長闊高</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "重點二・3D 逐個裝入模擬",
+        tag: "第 9 頁",
+        html: `
+          <div class="max-w-3xl mx-auto text-center space-y-6">
+            <span class="px-4 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/50 text-sm font-bold">重點二・空間裝載策略</span>
+            <h2 class="text-3xl md:text-4xl font-extrabold text-white">3D 逐個裝入模擬：裝載小長方體大挑戰</h2>
+            <p class="text-base md:text-lg text-slate-300">觀察小長方體在容器內分層排列的過程，以及邊長除不盡時會發生什麼事。</p>
+            <div class="pt-2">
+              <button onclick="openSlidePreset(2, false)" class="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-xl transition">
+                🧱 立即開啟 3D 裝載小長方體模擬
+              </button>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 2：無厚度容器裝小長方體（題目）",
+        tag: "第 10 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+            <div class="space-y-4">
+              <span class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold">例題 2・題目</span>
+              <h2 class="text-2xl font-extrabold text-white leading-snug">一個沒有厚度的長方體，長 20 cm、闊 16 cm、高 8 cm，最多可以裝多少個長 4 cm、闊 2 cm、高 2 cm 的小長方體？</h2>
+              <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-xl font-mono font-bold text-amber-300">
+                2560 ÷ 16 = ？
+              </div>
+              <button onclick="openSlidePreset(2, false)" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition">
+                🧊 開啟 3D 例題 2 演示
+              </button>
+            </div>
+            <div class="bg-slate-950/90 border border-slate-800 rounded-2xl p-5 flex flex-col items-center">
+              <svg viewBox="0 0 260 170" class="w-full max-w-[250px]">
+                <rect x="40" y="35" width="180" height="25" fill="#a78bfa" fill-opacity="0.7" stroke="#1e293b"/>
+                <rect x="40" y="60" width="180" height="25" fill="#fbbf24" fill-opacity="0.75" stroke="#1e293b"/>
+                <rect x="40" y="85" width="180" height="25" fill="#38bdf8" fill-opacity="0.75" stroke="#1e293b"/>
+                <rect x="40" y="110" width="180" height="25" fill="#34d399" fill-opacity="0.8" stroke="#1e293b"/>
+              </svg>
+              <span class="text-xs text-slate-400 mt-2">共 4 層，每層整齊排滿無空隙</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 2：無厚度容器裝小長方體（解答）",
+        tag: "第 11 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full space-y-5">
+            <span class="px-3 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-xs font-bold">例題 2・解答</span>
+            <h2 class="text-2xl font-extrabold text-white">每邊剛好整除時，總容積相除與分邊相除結果相同</h2>
+            <div class="bg-slate-900/95 p-6 rounded-2xl border border-emerald-500/40 space-y-3 text-lg">
+              <div>• 長邊可放：<span class="text-sky-300 font-bold">20 ÷ 4 = 5 個</span></div>
+              <div>• 闊邊可放：<span class="text-sky-300 font-bold">16 ÷ 2 = 8 個</span></div>
+              <div>• 高邊可放：<span class="text-sky-300 font-bold">8 ÷ 2 = 4 層</span></div>
+              <div class="pt-3 border-t border-slate-800 text-2xl font-extrabold text-emerald-400">
+                最多可裝：5 × 8 × 4 = 160 個（即 2560 ÷ 16 = 160 個）
+              </div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 3：迷思挑戰（題目）",
+        tag: "第 12 頁",
+        html: `
+          <div class="max-w-3xl mx-auto w-full space-y-6">
+            <span class="px-3 py-1 rounded-lg bg-rose-500/20 text-rose-300 border border-rose-400/40 text-xs font-bold">例題 3・迷思大挑戰</span>
+            <h2 class="text-2xl md:text-3xl font-extrabold text-white leading-relaxed">
+              一個內長 10 cm、內闊 7 cm、內高 6 cm 的容器，最多可以裝多少個長 3 cm、闊 2 cm、高 2 cm 的小長方體？
+            </h2>
+            <div class="bg-slate-900 p-6 rounded-2xl border border-amber-500/40 text-center space-y-2">
+              <div class="text-sm text-slate-400">有同學這樣計算：</div>
+              <div class="text-2xl md:text-3xl font-extrabold text-amber-300 font-mono">420 ÷ 12 = 35 個 ？</div>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "破解迷思：為何不能直接用總體積相除？",
+        tag: "第 13 頁",
+        html: `
+          <div class="max-w-3xl mx-auto w-full space-y-6">
+            <div class="bg-rose-950/50 border border-rose-500/60 rounded-2xl p-6 text-center">
+              <div class="text-3xl font-extrabold text-rose-400">420 ÷ 12 = 35 個 ❌ 錯誤！</div>
+            </div>
+            <div class="bg-slate-900/95 border border-amber-400/50 rounded-2xl p-6 space-y-3">
+              <h3 class="text-xl font-extrabold text-amber-300">🔍 破解迷思：為何不能直接用總體積相除？</h3>
+              <p class="text-lg md:text-xl text-white font-bold leading-relaxed">
+                原因：各邊除不盡留下的<span class="text-rose-300 underline">「餘數空間」太窄</span>，放不下完整的小盒！
+              </p>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 3：兩種擺放方向比較",
+        tag: "第 14 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-xl md:text-2xl font-extrabold text-white">箱內 10 × 7 × 6 cm 裝 3 × 2 × 2 cm 小盒多少個？</h2>
+              <button onclick="openSlidePreset(3, false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                🔄 在 3D 實驗室旋轉比較兩種擺法
+              </button>
+            </div>
+            <div class="overflow-x-auto rounded-2xl border border-slate-700">
+              <table class="w-full text-left text-sm md:text-base">
+                <thead class="bg-slate-950 text-sky-300 border-b border-slate-700">
+                  <tr>
+                    <th class="p-3">擺放方向</th>
+                    <th class="p-3">長邊可放 (10 cm)</th>
+                    <th class="p-3">闊邊可放 (7 cm)</th>
+                    <th class="p-3">高邊可放 (6 cm)</th>
+                    <th class="p-3">最多可放總數</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800 bg-slate-900/90">
+                  <tr>
+                    <td class="p-3 font-bold text-amber-300">方法 A（原本）</td>
+                    <td class="p-3">10 ÷ 3 = 3 餘 1</td>
+                    <td class="p-3">7 ÷ 2 = 3 餘 1</td>
+                    <td class="p-3">6 ÷ 2 = 3</td>
+                    <td class="p-3 font-extrabold text-white">3 × 3 × 3 = 27 個</td>
+                  </tr>
+                  <tr class="bg-emerald-950/30">
+                    <td class="p-3 font-bold text-emerald-300">方法 B（旋轉）</td>
+                    <td class="p-3 text-emerald-200 font-bold">10 ÷ 2 = 5（剛好）</td>
+                    <td class="p-3">7 ÷ 3 = 2 餘 1</td>
+                    <td class="p-3">6 ÷ 2 = 3</td>
+                    <td class="p-3 font-extrabold text-emerald-400 text-lg">5 × 2 × 3 = 30 個 ⭐</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "例題 3：方法 A（原本擺放）拆解",
+        tag: "第 15 頁",
+        html: `
+          <div class="max-w-4xl mx-auto w-full space-y-5">
+            <span class="px-3 py-1 rounded-lg bg-amber-500/20 text-amber-300 border border-amber-400/40 text-xs font-bold">分步計算示範</span>
+            <h2 class="text-2xl font-extrabold text-white">箱內 10 × 7 × 6 cm 裝 3 × 2 × 2 cm 小盒（方法 A 原本擺放）</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+              <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+                <div class="text-xs text-slate-400">長邊可放</div>
+                <div class="text-xl font-extrabold text-sky-300 mt-1">10 ÷ 3 = 3 餘 1</div>
+              </div>
+              <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+                <div class="text-xs text-slate-400">闊邊可放</div>
+                <div class="text-xl font-extrabold text-sky-300 mt-1">7 ÷ 2 = 3 餘 1</div>
+              </div>
+              <div class="bg-slate-900 p-4 rounded-xl border border-slate-700">
+                <div class="text-xs text-slate-400">高邊可放</div>
+                <div class="text-xl font-extrabold text-sky-300 mt-1">6 ÷ 2 = 3</div>
+              </div>
+            </div>
+            <div class="bg-slate-950 p-4 rounded-xl border border-emerald-500/40 text-center text-2xl font-extrabold text-emerald-400">
+              最多可放總數：3 × 3 × 3 = 27 個
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "解題口訣（二）",
+        tag: "第 16 頁",
+        html: `
+          <div class="max-w-3xl mx-auto text-center space-y-6 bg-gradient-to-br from-emerald-950/70 to-slate-900/90 p-8 md:p-12 rounded-3xl border border-emerald-400/50 shadow-2xl">
+            <span class="px-4 py-1 rounded-full bg-emerald-500/20 text-emerald-300 text-sm font-bold">💡 解題口訣（二）</span>
+            <div class="text-3xl md:text-5xl font-extrabold text-white leading-snug tracking-wide">
+              裝小盒要分邊除<br>
+              <span class="text-amber-300">餘數空間放不下</span>
+            </div>
+          </div>
+        `
+      },
+      {
+        title: "課堂總結與生活應用",
+        tag: "第 17 頁",
+        html: `
+          <div class="max-w-3xl mx-auto w-full space-y-6">
+            <h2 class="text-3xl font-extrabold text-white text-center">🌟 課堂總結與生活應用</h2>
+            <div class="bg-slate-900/95 border border-amber-400/50 rounded-2xl p-6 space-y-4 text-lg md:text-xl font-bold">
+              <div class="flex items-center gap-3 text-sky-300"><span>▶</span><span>求內容量先減厚，先求內長闊高</span></div>
+              <div class="flex items-center gap-3 text-emerald-300"><span>▶</span><span>裝小盒要分邊除，餘數空間放不下</span></div>
+              <div class="flex items-center gap-3 text-amber-300"><span>▶</span><span>用心規劃禮物盒空間，珍惜資源</span></div>
+            </div>
+            <div class="text-center pt-2">
+              <button onclick="switchTab(3)" class="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-base shadow-lg transition">
+                📝 進入「3. 即時檢測與 AI 診斷」
+              </button>
+            </div>
+          </div>
+        `
+      }
+    ];
+
+    let currentSlideIndex = 0; // 0-based index for BUILTIN_SLIDES or customPdfDoc
+    let slideFollowTeacher = true;
+    let customPdfDoc = null;
+    let customPdfTotalPages = 0;
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+    }
+
+    // =========================================================================
     // 1. Ably PubSub Device 跨平板即時同步設定（相容 MAU 計費方案）
     // =========================================================================
     const ABLY_API_KEY = "nEekfQ.j1CLDA:9QCygayblz0lieHFGkeVZ0VoUPMcRdVF2olyJ6PVhdY";
@@ -736,6 +1221,8 @@
 
     let roomControlState = {
       studentCanOperate: false,
+      slideFollowTeacher: true,
+      currentSlide: 0,
       unlockedPresets: { 1: true, 2: false, 3: false, 4: false },
       unlockedTabs: { 1: true, 2: false, 3: false }
     };
@@ -751,6 +1238,11 @@
         if (savedState) {
           const parsed = JSON.parse(savedState);
           roomControlState.studentCanOperate = !!parsed.studentCanOperate;
+          roomControlState.slideFollowTeacher = parsed.slideFollowTeacher !== undefined ? !!parsed.slideFollowTeacher : true;
+          if (typeof parsed.currentSlide === "number") {
+            roomControlState.currentSlide = parsed.currentSlide;
+            currentSlideIndex = parsed.currentSlide;
+          }
           if (parsed.unlockedPresets) {
             roomControlState.unlockedPresets = {
               1: !!parsed.unlockedPresets[1],
@@ -864,6 +1356,13 @@
           if (msg.data.sender === clientId) return;
           const s = msg.data.state;
           roomControlState.studentCanOperate = !!s.studentCanOperate;
+          roomControlState.slideFollowTeacher = s.slideFollowTeacher !== undefined ? !!s.slideFollowTeacher : true;
+          if (typeof s.currentSlide === "number") {
+            roomControlState.currentSlide = s.currentSlide;
+            if (appMode !== "teacher" && roomControlState.slideFollowTeacher) {
+              renderSlide(roomControlState.currentSlide, false);
+            }
+          }
           if (s.unlockedPresets) {
             roomControlState.unlockedPresets = {
               1: !!s.unlockedPresets[1],
@@ -926,7 +1425,202 @@
     }
 
     // =========================================================================
-    // 2. 老師版 / 學生版權限、分頁與例題鎖定控制
+    // 2. 教學簡報（分頁 0）控制與渲染邏輯
+    // =========================================================================
+    function getTotalSlides() {
+      return customPdfDoc ? customPdfTotalPages : BUILTIN_SLIDES.length;
+    }
+
+    function canStudentFlipSlides() {
+      if (appMode === "teacher" && isTeacherUnlocked) return true;
+      return !roomControlState.slideFollowTeacher;
+    }
+
+    function toggleSlideFollowTeacher() {
+      roomControlState.slideFollowTeacher = !roomControlState.slideFollowTeacher;
+      publishControlState();
+      renderSlide(currentSlideIndex, false);
+    }
+
+    function buildSlideThumbnails() {
+      const wrap = document.getElementById("slide-thumbnails");
+      if (!wrap) return;
+      const total = getTotalSlides();
+      let html = "";
+      for (let i = 0; i < total; i++) {
+        const title = customPdfDoc ? `第 ${i + 1} 頁` : BUILTIN_SLIDES[i].title;
+        const active = (i === currentSlideIndex);
+        html += `
+          <button type="button" onclick="goToSlide(${i})" id="slide-thumb-${i}" class="shrink-0 w-36 text-left p-2 rounded-lg border transition ${
+            active
+              ? "bg-amber-500/20 border-amber-400 text-amber-200 shadow"
+              : "bg-slate-900/90 border-slate-700/80 text-slate-300 hover:bg-slate-800"
+          }">
+            <div class="text-[10px] font-mono font-bold ${active ? "text-amber-300" : "text-slate-400"}">第 ${i + 1} 頁</div>
+            <div class="text-xs font-bold truncate mt-0.5">${title}</div>
+          </button>
+        `;
+      }
+      wrap.innerHTML = html;
+    }
+
+    async function renderCustomPdfPage(pageIndex) {
+      if (!customPdfDoc) return;
+      const page = await customPdfDoc.getPage(pageIndex + 1);
+      const viewport = page.getViewport({ scale: 1.5 });
+      const canvas = document.getElementById("custom-pdf-canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.height = viewport.height;
+      canvas.width = viewport.width;
+      await page.render({ canvasContext: ctx, viewport: viewport }).promise;
+    }
+
+    function renderSlide(index, broadcast) {
+      const total = getTotalSlides();
+      if (total <= 0) return;
+      currentSlideIndex = Math.max(0, Math.min(total - 1, index));
+
+      const counter = document.getElementById("slide-counter");
+      if (counter) counter.innerText = `第 ${currentSlideIndex + 1} / ${total} 頁`;
+
+      const badge0 = document.getElementById("tab-lock-badge-0");
+      if (badge0) badge0.innerText = `${currentSlideIndex + 1}/${total} 頁`;
+
+      const builtinEl = document.getElementById("builtin-slide-content");
+      const customWrap = document.getElementById("custom-pdf-canvas-wrap");
+
+      if (customPdfDoc) {
+        builtinEl.classList.add("hidden");
+        customWrap.classList.remove("hidden");
+        renderCustomPdfPage(currentSlideIndex);
+      } else {
+        customWrap.classList.add("hidden");
+        builtinEl.classList.remove("hidden");
+        builtinEl.innerHTML = BUILTIN_SLIDES[currentSlideIndex].html;
+      }
+
+      // 更新縮圖高亮與捲動位置
+      buildSlideThumbnails();
+      const activeThumb = document.getElementById("slide-thumb-" + currentSlideIndex);
+      if (activeThumb) {
+        activeThumb.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+      }
+
+      // 更新翻頁按鈕可用狀態
+      const canFlip = canStudentFlipSlides();
+      const prevBtn = document.getElementById("btn-slide-prev");
+      const nextBtn = document.getElementById("btn-slide-next");
+      if (prevBtn) {
+        prevBtn.disabled = !canFlip || currentSlideIndex === 0;
+        prevBtn.classList.toggle("opacity-50", prevBtn.disabled);
+      }
+      if (nextBtn) {
+        nextBtn.disabled = !canFlip || currentSlideIndex === total - 1;
+        nextBtn.classList.toggle("opacity-50", nextBtn.disabled);
+      }
+
+      const syncBadge = document.getElementById("slide-sync-badge");
+      if (syncBadge) {
+        if (appMode === "teacher" && isTeacherUnlocked) {
+          syncBadge.innerText = roomControlState.slideFollowTeacher
+            ? `📡 老師翻頁即時同步給學生（第 ${currentSlideIndex + 1} 頁）`
+            : "🔓 學生目前可自由翻閱簡報";
+        } else {
+          syncBadge.innerText = roomControlState.slideFollowTeacher
+            ? `🔒 已跟隨老師同步（第 ${currentSlideIndex + 1} 頁）`
+            : "🔓 自由翻閱模式（可自行上下翻頁）";
+        }
+      }
+
+      if (broadcast && appMode === "teacher" && isTeacherUnlocked) {
+        roomControlState.currentSlide = currentSlideIndex;
+        publishControlState();
+      }
+    }
+
+    function goToSlide(index) {
+      if (!canStudentFlipSlides()) {
+        alert("🔒 老師已開啟「跟隨老師同步翻頁」，目前由老師統一控制投影片頁碼。");
+        return;
+      }
+      renderSlide(index, true);
+    }
+
+    function prevSlide() {
+      goToSlide(currentSlideIndex - 1);
+    }
+
+    function nextSlide() {
+      goToSlide(currentSlideIndex + 1);
+    }
+
+    function openSlidePreset(presetId, peelHalf) {
+      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
+      if (!isTeacherView && !roomControlState.unlockedPresets[presetId]) {
+        // 若老師尚未解鎖該例題，自動切換到分頁 1 讓學生先觀看基本模型
+        switchTab(1);
+        return;
+      }
+      loadPreset(presetId);
+      if (peelHalf && isStudentInteractive()) {
+        document.getElementById("in-peel").value = 50;
+        updateModel();
+      }
+    }
+
+    async function handleCustomPdfUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      if (!window.pdfjsLib) {
+        alert("PDF 載入元件尚未就緒，請確認網路連線或使用內建 17 頁簡報。");
+        return;
+      }
+      try {
+        const buffer = await file.arrayBuffer();
+        customPdfDoc = await window.pdfjsLib.getDocument({ data: buffer }).promise;
+        customPdfTotalPages = customPdfDoc.numPages;
+        document.getElementById("btn-builtin-deck").classList.remove("hidden");
+        renderSlide(0, true);
+      } catch (err) {
+        console.error("讀取 PDF 失敗：", err);
+        alert("無法解析此 PDF 檔案，請確認檔案未受密碼保護。");
+      }
+    }
+
+    function switchToBuiltInDeck() {
+      customPdfDoc = null;
+      customPdfTotalPages = 0;
+      document.getElementById("btn-builtin-deck").classList.add("hidden");
+      document.getElementById("pdf-file-input").value = "";
+      renderSlide(0, true);
+    }
+
+    function toggleSlideFullscreen() {
+      const stage = document.getElementById("slide-stage-container");
+      if (!stage) return;
+      if (!document.fullscreenElement) {
+        stage.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // 鍵盤左右鍵快速翻頁
+    document.addEventListener("keydown", (e) => {
+      if (currentTab !== 0) return;
+      const tag = document.activeElement ? document.activeElement.tagName : "";
+      if (tag === "INPUT" || tag === "TEXTAREA") return;
+      if (e.key === "ArrowRight" || e.key === "PageDown") {
+        e.preventDefault();
+        nextSlide();
+      } else if (e.key === "ArrowLeft" || e.key === "PageUp") {
+        e.preventDefault();
+        prevSlide();
+      }
+    });
+
+    // =========================================================================
+    // 3. 老師版 / 學生版權限、分頁與例題鎖定控制
     // =========================================================================
     function isStudentInteractive() {
       if (appMode === "teacher" && isTeacherUnlocked) return true;
@@ -941,6 +1635,9 @@
       appMode = mode;
       document.getElementById("global-teacher-pin-box").classList.add("hidden");
       applyControlStateToUI();
+      if (currentTab === 0) {
+        renderSlide(currentSlideIndex, false);
+      }
     }
 
     function requestTeacherAppMode() {
@@ -968,6 +1665,7 @@
         document.getElementById("global-teacher-pin-box").classList.add("hidden");
         document.getElementById("global-teacher-pin-error").classList.add("hidden");
         applyControlStateToUI();
+        if (currentTab === 0) renderSlide(currentSlideIndex, false);
         renderTeacherReport();
       } else {
         document.getElementById("global-teacher-pin-error").classList.remove("hidden");
@@ -1019,7 +1717,6 @@
       publishControlState();
     }
 
-    // 老師版與學生版共用的分頁初始設定，保證兩版內容完全一致
     function applyTabDefaultSettings(tab) {
       stopPackAnimation();
       boxRotationState = 0;
@@ -1058,7 +1755,7 @@
     }
 
     function canStudentViewTab(tab) {
-      if (tab === 1) return true;
+      if (tab === 0 || tab === 1) return true;
       if (tab === 2) {
         return !!roomControlState.unlockedTabs[2] || [2, 3, 4].includes(activePreset);
       }
@@ -1152,18 +1849,30 @@
           opBtn.innerText = "🔒 學生操作：已鎖定（點擊開放）";
           opBtn.className = "px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition";
         }
+
+        const slideSyncBtn = document.getElementById("btn-toggle-slide-sync");
+        if (slideSyncBtn) {
+          if (roomControlState.slideFollowTeacher) {
+            slideSyncBtn.innerText = "📡 簡報翻頁：跟隨老師同步";
+            slideSyncBtn.className = "px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition";
+          } else {
+            slideSyncBtn.innerText = "🔓 簡報翻頁：學生自由翻閱";
+            slideSyncBtn.className = "px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-amber-200 text-xs font-bold transition";
+          }
+        }
       }
 
-      // 唯讀提示列：只要在學生版且老師未按「開放學生操作」，一律顯示
+      // 唯讀提示列僅在 3D 分頁（分頁 1、2）且學生唯讀時顯示
       const banner = document.getElementById("student-readonly-banner");
-      banner.classList.toggle("hidden", isTeacherView || canOperate);
+      const showReadonlyBanner = (currentTab === 1 || currentTab === 2) && !isTeacherView && !canOperate;
+      banner.classList.toggle("hidden", !showReadonlyBanner);
 
-      // 僅在目前分頁本身被鎖定時才返回分頁 1；鎖定例題 1～4 時學生版保留原畫面，不會跳回基本頁面
+      // 僅在目前分頁本身被鎖定時才返回分頁 1；鎖定例題 1～4 時學生版保留原畫面
       if (!isTeacherView && !canStudentViewTab(currentTab)) {
         resetStudentToTab1();
       }
 
-      // 更新分頁按鈕鎖定狀態與外觀
+      // 更新分頁 1～3 按鈕鎖定狀態與外觀
       [1, 2, 3].forEach(t => {
         const badge = document.getElementById("tab-lock-badge-" + t);
         const btn = document.getElementById("tab-btn-" + t);
@@ -1203,7 +1912,6 @@
         }
       });
 
-      // 所有拉桿與操作控制項，由老師的「學生操作開關」統一控制
       if (!canOperate) {
         stopPackAnimation();
       }
@@ -1224,10 +1932,10 @@
     }
 
     // =========================================================================
-    // 3. Three.js 3D 場景與連續剝離木板、小長方體分步裝載
+    // 4. Three.js 3D 場景與連續剝離木板、小長方體分步裝載
     // =========================================================================
     let scene, camera, renderer, controls, mainGroup;
-    let currentTab = 1;
+    let currentTab = 0; // 預設開啟「0. 教學簡報」分頁
     let hasLid = false;
     let isXray = true;
     let showOuterLabels = false;
@@ -1239,11 +1947,11 @@
     function init3D() {
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
-      camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 1000);
+      camera = new THREE.PerspectiveCamera(40, (container.clientWidth || 640) / (container.clientHeight || 470), 0.1, 1000);
       camera.position.set(34, 26, 36);
 
       renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-      renderer.setSize(container.clientWidth, container.clientHeight);
+      renderer.setSize(container.clientWidth || 640, container.clientHeight || 470);
       renderer.setPixelRatio(window.devicePixelRatio);
       container.appendChild(renderer.domElement);
 
@@ -1262,27 +1970,32 @@
       mainGroup = new THREE.Group();
       scene.add(mainGroup);
 
-      window.addEventListener('resize', () => {
-        if (!container.clientWidth) return;
-        camera.aspect = container.clientWidth / container.clientHeight;
-        camera.updateProjectionMatrix();
-        renderer.setSize(container.clientWidth, container.clientHeight);
-      });
+      window.addEventListener('resize', resize3DCanvas);
 
       updateModel();
       animate();
     }
 
+    function resize3DCanvas() {
+      const container = document.getElementById('canvas-container');
+      if (!container || !container.clientWidth || !renderer || !camera) return;
+      camera.aspect = container.clientWidth / container.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(container.clientWidth, container.clientHeight);
+    }
+
     function animate() {
       requestAnimationFrame(animate);
-      controls.update();
-      renderer.render(scene, camera);
-      update2DLabels();
+      if (currentTab === 1 || currentTab === 2) {
+        controls.update();
+        renderer.render(scene, camera);
+        update2DLabels();
+      }
     }
 
     function update2DLabels() {
       const overlay = document.getElementById('labels-overlay');
-      if ((!showOuterLabels && !showInnerLabels) || currentTab === 3) {
+      if ((!showOuterLabels && !showInnerLabels) || (currentTab !== 1 && currentTab !== 2)) {
         overlay.innerHTML = "";
         return;
       }
@@ -1403,7 +2116,6 @@
 
       buildOuterContainer(L, W, H, T, peelRatio);
 
-      // 繪製對應的「外長」與「內長」3D 指示線段
       if (showOuterLabels) {
         const outY = -H / 2 - 0.85 - peelOffset;
         const outZ = W / 2 + 0.85 + peelOffset;
@@ -1680,19 +2392,27 @@
       currentTab = tab;
       stopPackAnimation();
 
-      [1, 2, 3].forEach(i => {
+      [0, 1, 2, 3].forEach(i => {
         const b = document.getElementById('tab-btn-' + i);
+        if (!b) return;
         b.className = (i === tab)
           ? `tab-active-${i} px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5`
           : "tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5";
       });
 
+      const viewSlides = document.getElementById('view-slides-wrapper');
       const view3d = document.getElementById('view-3d-wrapper');
       const viewQuiz = document.getElementById('view-quiz-wrapper');
       const panel2 = document.getElementById('panel-tab-2');
 
-      if (tab === 3) {
-        view3d.classList.add('hidden');
+      viewSlides.classList.add('hidden');
+      view3d.classList.add('hidden');
+      viewQuiz.classList.add('hidden');
+
+      if (tab === 0) {
+        viewSlides.classList.remove('hidden');
+        renderSlide(currentSlideIndex, false);
+      } else if (tab === 3) {
         viewQuiz.classList.remove('hidden');
         if (isTeacherView) {
           activeQuizRole = "teacher";
@@ -1704,7 +2424,6 @@
         }
       } else {
         view3d.classList.remove('hidden');
-        viewQuiz.classList.add('hidden');
         if (tab === 1) {
           panel2.classList.add('hidden');
           if (!force) {
@@ -1722,12 +2441,14 @@
             ? `<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-emerald-400 inline-block"></span> 小長方體（每層不同顏色）</span>`
             : `<span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-amber-600 inline-block"></span> 外層木板（佔用厚度）</span><span class="flex items-center gap-1.5"><span class="w-3 h-3 rounded-sm bg-teal-400 inline-block"></span> 內部容量空間</span>`;
         }
+        setTimeout(resize3DCanvas, 30);
         updateModel();
       }
+      applyControlStateToUI();
     }
 
     // =========================================================================
-    // 4. 分頁 3：學生作答、運算符號拖曳/點選與教師 AI 診斷報告
+    // 5. 分頁 3：學生作答、運算符號拖曳/點選與教師 AI 診斷報告
     // =========================================================================
     function selectTopic(topic) {
       activeQuizTopic = topic;
@@ -2073,6 +2794,7 @@
       activeQuizRole = "student";
       applyControlStateToUI();
       applyQuizRoleView();
+      if (currentTab === 0) renderSlide(currentSlideIndex, false);
     }
 
     function renderTeacherReport() {
@@ -2177,13 +2899,14 @@
     }
 
     // =========================================================================
-    // 5. 啟動初始化
+    // 6. 啟動初始化
     // =========================================================================
     window.addEventListener("DOMContentLoaded", () => {
       loadPersistedLocalData();
+      init3D();
+      switchTab(0, true);
       applyControlStateToUI();
       applyQuizRoleView();
-      init3D();
       initAblySync();
     });
   </script>
