@@ -153,7 +153,7 @@
       <div class="flex flex-wrap gap-2">
         <button onclick="switchTab(1)" id="tab-btn-1" class="tab-active-1 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>1. 容器厚度與內部容量</span>
-          <span id="tab-lock-badge-1" class="text-[10px] px-1.5 py-0.2 rounded bg-slate-900/80 text-rose-300 border border-rose-500/40">🔒 已鎖定</span>
+          <span id="tab-lock-badge-1" class="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">已開放</span>
         </button>
         <button onclick="switchTab(2)" id="tab-btn-2" class="tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>2. 裝載小長方體模擬</span>
@@ -190,7 +190,7 @@
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Ably 即時同步學生版</span>
             <span id="teacher-student-op-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 font-bold">學生端目前：唯讀鎖定中</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">點選「🔓 開放學生控制」後，學生平板即可直接操作 3D 滑桿、厚度／蓋子、小盒裝載與例題；點選「🔒 鎖定學生控制」則恢復學生唯讀。</p>
+          <p class="text-xs text-slate-400 mt-0.5">點選「🔓 開放學生控制」後，學生平板即可直接操作 3D 滑桿、厚度／蓋子、小盒裝載與動畫進度；點選「🔒 鎖定學生控制」則恢復學生唯讀。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="btn-toggle-student-operate" onclick="toggleStudentCanOperate()" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition">
@@ -212,13 +212,13 @@
 
       <div class="mt-3.5 pt-3.5 border-t border-slate-800/90">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（分頁 1、2、3 預設全部鎖定）</span>
+          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（鎖定分頁／例題時，學生端會自動返回分頁 1）</span>
           <div class="flex gap-2">
             <button type="button" onclick="setAllTabsUnlocked(true)" class="px-2.5 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
               🔓 全部解鎖（1～3）
             </button>
             <button type="button" onclick="setAllTabsUnlocked(false)" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold transition">
-              🔒 全部鎖定（1～3）
+              🔒 全部鎖定（2～3）
             </button>
           </div>
         </div>
@@ -228,7 +228,7 @@
 
     <!-- ==================== 分頁 1 & 2 共用主版面 ==================== -->
     <div id="student-readonly-banner" class="bg-rose-950/50 border border-rose-500/50 text-rose-200 px-4 py-2.5 rounded-xl text-xs md:text-sm flex flex-wrap items-center justify-between gap-2">
-      <span>🔒 <b>學生版唯讀鎖定中：</b>老師已鎖定學生端操作，目前無法調整容器尺寸、剝離木板、裝載小盒或更改設定；請等待老師解鎖或切換至「老師版」。</span>
+      <span>🔒 <b>學生版唯讀鎖定中：</b>老師已鎖定學生端操作，目前只可觀看畫面，無法拉動任何拉桿或更改設定；請等待老師開放操作。</span>
       <span class="text-[11px] px-2 py-0.5 rounded bg-rose-900/70 border border-rose-400/40 font-semibold">唯讀模式</span>
     </div>
     <div id="view-3d-wrapper" class="grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -277,7 +277,6 @@
             <div class="flex items-center gap-2 text-xs md:text-sm font-bold text-indigo-300">
               <span>💡 AI 課堂互動提問與迷思診斷</span>
             </div>
-
           </div>
           <p id="ai-prompt-hint" class="text-xs md:text-sm text-slate-200 leading-relaxed">
             例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？
@@ -330,7 +329,6 @@
           <div class="flex items-center justify-between mb-2.5 gap-2">
             <h2 class="font-bold text-sm text-amber-400 flex items-center gap-1.5">
               <span>📦 容器外部尺寸與厚度</span>
-              <span id="lock-hint-container" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">🔒 例題 2 學生版已鎖定</span>
             </h2>
             <div class="inline-flex rounded-lg bg-slate-950 p-0.5 border border-slate-800">
               <button onclick="setLid(false)" id="btn-nolids" class="px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white">無蓋</button>
@@ -363,7 +361,6 @@
             <div class="flex items-center justify-between flex-wrap gap-2">
               <h3 class="font-bold text-xs text-emerald-400 flex items-center gap-1.5">
                 <span>🧱 小長方體尺寸與擺放</span>
-                <span id="lock-hint-smallbox" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-semibold">🔒 例題 2 學生版已鎖定</span>
               </h3>
               <div class="flex gap-1.5">
                 <button onclick="playPackAnimation()" id="btn-play-pack" class="px-2.5 py-1 rounded-md bg-sky-600 hover:bg-sky-500 text-white text-[11px] font-bold transition">
@@ -694,10 +691,8 @@
   <script>
     // =========================================================================
     // 1. Ably PubSub Device 跨平板即時同步設定（相容 MAU 計費方案）
-    // 請將下方 ABLY_API_KEY 替換為你在 Ably Dashboard 取得的可發布/訂閱 Key
-    // （建議使用包含 publish & subscribe 權限的 Root Key 或測試 Key）
     // =========================================================================
-    const ABLY_API_KEY = "nEekfQ.j1CLDA:9QCygayblz0lieHFGkeVZ0VoUPMcRdVF2olyJ6PVhdY"; // 例："xxxx.yyyy:zzzz"
+    const ABLY_API_KEY = "nEekfQ.j1CLDA:9QCygayblz0lieHFGkeVZ0VoUPMcRdVF2olyJ6PVhdY";
     const currentRoom = "6A";
     const TEACHER_PIN = "0311";
     const STORAGE_KEY_STATE = "math6m2_ably_state_" + currentRoom;
@@ -735,7 +730,7 @@
     let roomControlState = {
       studentCanOperate: false,
       unlockedPresets: { 1: true, 2: false, 3: false, 4: false },
-      unlockedTabs: { 1: false, 2: false, 3: false }
+      unlockedTabs: { 1: true, 2: false, 3: false }
     };
 
     let localSubmissions = [];
@@ -759,7 +754,7 @@
           }
           if (parsed.unlockedTabs) {
             roomControlState.unlockedTabs = {
-              1: !!parsed.unlockedTabs[1],
+              1: parsed.unlockedTabs[1] !== undefined ? !!parsed.unlockedTabs[1] : true,
               2: !!parsed.unlockedTabs[2],
               3: !!parsed.unlockedTabs[3]
             };
@@ -872,7 +867,7 @@
           }
           if (s.unlockedTabs) {
             roomControlState.unlockedTabs = {
-              1: !!s.unlockedTabs[1],
+              1: s.unlockedTabs[1] !== undefined ? !!s.unlockedTabs[1] : true,
               2: !!s.unlockedTabs[2],
               3: !!s.unlockedTabs[3]
             };
@@ -925,15 +920,14 @@
 
     // =========================================================================
     // 2. 老師版 / 學生版權限、分頁與例題鎖定控制
+    //    規則 1：老師解鎖分頁/例題時，學生可觀看內容，但不可拉動任何拉桿
+    //    規則 2：老師再次鎖定分頁/例題時，學生只能看回分頁 1，不能看其他分頁/例題
+    //    規則 3：老師按下「🔓 學生操作：已開放」，學生才能拉動任何拉桿
+    //    規則 4：老師按下「🔒 學生操作：已鎖定」，學生不能拉動任何拉桿
     // =========================================================================
     function isStudentInteractive() {
       if (appMode === "teacher" && isTeacherUnlocked) return true;
       return !!roomControlState.studentCanOperate;
-    }
-
-    function isPreset2StudentLocked() {
-      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
-      return !isTeacherView && activePreset === 2;
     }
 
     function setAppMode(mode) {
@@ -993,13 +987,59 @@
     }
 
     function toggleTabUnlock(id) {
-      roomControlState.unlockedTabs[id] = !roomControlState.unlockedTabs[id];
+      if (id === 1) {
+        // 分頁 1 作為學生唯讀/鎖定時的基本返回頁面，保持開放
+        roomControlState.unlockedTabs[1] = true;
+      } else {
+        roomControlState.unlockedTabs[id] = !roomControlState.unlockedTabs[id];
+        if (id === 2 && !roomControlState.unlockedTabs[2]) {
+          // 鎖定分頁 2 時一併鎖定屬於分頁 2 的例題 2、3、4
+          roomControlState.unlockedPresets[2] = false;
+          roomControlState.unlockedPresets[3] = false;
+          roomControlState.unlockedPresets[4] = false;
+        }
+      }
       publishControlState();
     }
 
     function setAllTabsUnlocked(unlocked) {
-      roomControlState.unlockedTabs = { 1: unlocked, 2: unlocked, 3: unlocked };
+      roomControlState.unlockedTabs = { 1: true, 2: unlocked, 3: unlocked };
+      if (!unlocked) {
+        roomControlState.unlockedPresets[2] = false;
+        roomControlState.unlockedPresets[3] = false;
+        roomControlState.unlockedPresets[4] = false;
+      }
       publishControlState();
+    }
+
+    function resetStudentToTab1() {
+      activePreset = 1;
+      stopPackAnimation();
+      boxRotationState = 0;
+      hasLid = false;
+      document.getElementById('in-L').value = 22;
+      document.getElementById('in-W').value = 12;
+      document.getElementById('in-H').value = 11;
+      document.getElementById('in-T').value = 1;
+      document.getElementById('in-peel').value = 35;
+      document.getElementById('ai-prompt-hint').innerText = "例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？";
+      const btnNo = document.getElementById('btn-nolids');
+      if (btnNo) {
+        btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
+      }
+      switchTab(1, true);
+    }
+
+    function canStudentViewTab(tab) {
+      if (tab === 1) return true;
+      if (tab === 2) {
+        return !!roomControlState.unlockedTabs[2] ||
+          ([2, 3, 4].includes(activePreset) && !!roomControlState.unlockedPresets[activePreset]);
+      }
+      if (tab === 3) {
+        return !!roomControlState.unlockedTabs[3];
+      }
+      return false;
     }
 
     function renderTeacherControlCards() {
@@ -1031,7 +1071,7 @@
 
       const tabWrap = document.getElementById("teacher-tab-toggles");
       tabWrap.innerHTML = [1, 2, 3].map(id => {
-        const unlocked = !!roomControlState.unlockedTabs[id];
+        const unlocked = id === 1 ? true : !!roomControlState.unlockedTabs[id];
         const meta = TAB_META[id];
         return `
           <button type="button" onclick="toggleTabUnlock(${id})" class="text-left p-2.5 rounded-xl border transition ${
@@ -1045,11 +1085,11 @@
                 unlocked
                   ? "bg-sky-500/20 text-sky-300 border border-sky-400/40"
                   : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
-              }">${unlocked ? "已解鎖" : "🔒 已鎖定"}</span>
+              }">${id === 1 ? "基本頁面（常開）" : (unlocked ? "已解鎖" : "🔒 已鎖定")}</span>
             </div>
             <div class="text-[11px] text-slate-400 mt-0.5">${meta.sub}</div>
             <div class="text-[10px] mt-1 ${unlocked ? "text-sky-400" : "text-amber-300"}">
-              ${unlocked ? "點擊可鎖定學生端" : "點擊可解鎖給學生端"}
+              ${id === 1 ? "鎖定其他分頁／例題時學生會返回此頁" : (unlocked ? "點擊可鎖定學生端" : "點擊可解鎖給學生端")}
             </div>
           </button>
         `;
@@ -1059,7 +1099,6 @@
     function applyControlStateToUI() {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
       const canOperate = isStudentInteractive();
-      const lockForPreset2 = isPreset2StudentLocked();
 
       const btnStudent = document.getElementById("app-mode-student");
       const btnTeacher = document.getElementById("app-mode-teacher");
@@ -1089,16 +1128,27 @@
         }
       }
 
+      // 唯讀提示列：只要在學生版且老師未按「開放學生操作」，一律顯示
       const banner = document.getElementById("student-readonly-banner");
-      banner.classList.toggle("hidden", isTeacherView || canOperate || lockForPreset2);
+      banner.classList.toggle("hidden", isTeacherView || canOperate);
 
+      // 規則 2：若學生目前所在的例題或分頁被老師重新鎖定，立即返回分頁 1
+      if (!isTeacherView) {
+        if (activePreset !== 1 && !roomControlState.unlockedPresets[activePreset]) {
+          resetStudentToTab1();
+        } else if (!canStudentViewTab(currentTab)) {
+          resetStudentToTab1();
+        }
+      }
+
+      // 更新分頁按鈕鎖定狀態與外觀
       [1, 2, 3].forEach(t => {
         const badge = document.getElementById("tab-lock-badge-" + t);
         const btn = document.getElementById("tab-btn-" + t);
-        const tabUnlocked = isTeacherView || !!roomControlState.unlockedTabs[t];
+        const tabUnlocked = isTeacherView || canStudentViewTab(t);
         if (badge) {
           if (tabUnlocked) {
-            badge.innerText = isTeacherView ? "老師可用" : "已解鎖";
+            badge.innerText = isTeacherView ? "老師可用" : (t === 1 ? "已開放" : "已解鎖");
             badge.className = "text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
           } else {
             badge.innerText = "🔒 已鎖定";
@@ -1112,15 +1162,10 @@
         }
       });
 
-      if (!isTeacherView && !roomControlState.unlockedTabs[currentTab]) {
-        const firstUnlocked = [1, 2, 3].find(t => roomControlState.unlockedTabs[t]);
-        if (firstUnlocked) {
-          switchTab(firstUnlocked, true);
-        }
-      }
-
+      // 更新例題 1～4 按鈕鎖定狀態與外觀
       [1, 2, 3, 4].forEach(p => {
         const badge = document.getElementById("preset-lock-badge-" + p);
+        const pBtn = document.getElementById("preset-btn-" + p);
         const pUnlocked = isTeacherView || !!roomControlState.unlockedPresets[p];
         if (badge) {
           if (pUnlocked) {
@@ -1131,36 +1176,29 @@
             badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40";
           }
         }
-      });
-
-      // 容器外部尺寸與厚度（學生版在例題 2 一律鎖定）
-      const containerIds = ["in-peel", "in-L", "in-W", "in-H", "in-T", "btn-nolids"];
-      containerIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.disabled = !canOperate || lockForPreset2;
-      });
-
-      // 小長方體尺寸與擺放（學生版在例題 2 一律鎖定）
-      const smallBoxIds = ["pack-SL", "pack-SW", "pack-SH", "btn-play-pack", "btn-rotate-box"];
-      smallBoxIds.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          el.disabled = !canOperate || lockForPreset2;
-          el.classList.toggle("opacity-50", el.disabled);
-          el.classList.toggle("cursor-not-allowed", el.disabled);
+        if (pBtn) {
+          pBtn.classList.toggle("opacity-60", !pUnlocked);
         }
       });
 
-      // 逐個裝入動畫演示進度：學生版在例題 2 永遠可拉動
-      const progressSlider = document.getElementById("in-pack-progress");
-      if (progressSlider) {
-        progressSlider.disabled = !(canOperate || lockForPreset2);
+      // 規則 1、3、4：所有拉桿與操作控制項，完全由老師的「學生操作開關」統一控制
+      if (!canOperate) {
+        stopPackAnimation();
       }
 
-      const hintContainer = document.getElementById("lock-hint-container");
-      const hintSmallBox = document.getElementById("lock-hint-smallbox");
-      if (hintContainer) hintContainer.classList.toggle("hidden", !lockForPreset2);
-      if (hintSmallBox) hintSmallBox.classList.toggle("hidden", !lockForPreset2);
+      const allControlIds = [
+        "in-peel", "in-L", "in-W", "in-H", "in-T", "btn-nolids",
+        "pack-SL", "pack-SW", "pack-SH", "btn-play-pack", "btn-rotate-box",
+        "in-pack-progress"
+      ];
+      allControlIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.disabled = !canOperate;
+          el.classList.toggle("opacity-50", !canOperate);
+          el.classList.toggle("cursor-not-allowed", !canOperate);
+        }
+      });
     }
 
     // =========================================================================
@@ -1336,14 +1374,12 @@
       ];
 
       if (currentTab === 1) {
-        const vol = inL * inW * inH;
         const innerMat = new THREE.MeshLambertMaterial({ color: 0x2dd4bf, transparent: true, opacity: isXray ? 0.58 : 0.78 });
         const innerGeo = new THREE.BoxGeometry(inL, inH, inW);
         const innerBox = new THREE.Mesh(innerGeo, innerMat);
         innerBox.position.set(0, innerCenterY, 0);
         innerBox.add(new THREE.LineSegments(new THREE.EdgesGeometry(innerGeo), new THREE.LineBasicMaterial({ color: 0x99f6e4 })));
         mainGroup.add(innerBox);
-
 
       } else if (currentTab === 2) {
         const rawSL = Math.max(1, parseFloat(document.getElementById('pack-SL').value) || 3);
@@ -1392,12 +1428,6 @@
           }
         }
 
-        const innerVol = inL * inW * inH;
-        const unitVol = sL * sW * sH;
-        const usedVol = maxCount * unitVol;
-        const wastedVol = Math.max(0, innerVol - usedVol);
-        const naiveDiv = unitVol > 0 ? (innerVol / unitVol).toFixed(1) : "0";
-
         document.getElementById('formula-tab2').innerHTML = `
           <div class="bg-slate-950/90 p-2.5 rounded-lg border border-emerald-500/30 space-y-1">
             <div class="text-emerald-300 font-bold">最多可裝入總數（目前畫面顯示 <span class="text-white">${visibleCount}</span> / ${maxCount} 個）：</div>
@@ -1412,7 +1442,7 @@
     }
 
     function setLid(lid) {
-      if (!isStudentInteractive() || isPreset2StudentLocked()) return;
+      if (!isStudentInteractive()) return;
       hasLid = false;
       const btnNo = document.getElementById('btn-nolids');
       if (btnNo) {
@@ -1455,7 +1485,7 @@
     }
 
     function rotateSmallBox() {
-      if (!isStudentInteractive() || isPreset2StudentLocked()) return;
+      if (!isStudentInteractive()) return;
       boxRotationState = (boxRotationState + 1) % 3;
       updateModel();
     }
@@ -1475,7 +1505,7 @@
     }
 
     function playPackAnimation() {
-      if (!isStudentInteractive() || isPreset2StudentLocked()) return;
+      if (!isStudentInteractive()) return;
       if (packAnimTimer) {
         stopPackAnimation();
         return;
@@ -1532,7 +1562,7 @@
         document.getElementById('pack-SW').value = 2;
         document.getElementById('pack-SH').value = 2;
         document.getElementById('in-pack-progress').value = 100;
-        document.getElementById('ai-prompt-hint').innerText = "例題2（盛載小長方體）：一個沒有厚度的長方體，長20cm、闊16cm、高8cm，裝入長4cm、闊2cm、高2cm的小長方體。請拉動「逐個裝入動畫演示進度」觀察裝載過程！";
+        document.getElementById('ai-prompt-hint').innerText = "例題2（盛載小長方體）：一個沒有厚度的長方體，長20cm、闊16cm、高8cm，裝入長4cm、闊2cm、高2cm的小長方體。待老師開放學生操作後，可拉動「逐個裝入動畫演示進度」觀察裝載過程！";
       } else if (id === 3) {
         switchTab(2, true);
         hasLid = false;
@@ -1570,9 +1600,13 @@
 
     function switchTab(tab, force) {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
-      if (!force && !isTeacherView && !roomControlState.unlockedTabs[tab]) {
+      if (!force && !isTeacherView && !canStudentViewTab(tab)) {
         alert("🔒 此分頁目前尚未解鎖，請等待老師開放。");
         return;
+      }
+
+      if (!force && tab === 1 && activePreset !== 1) {
+        activePreset = 1;
       }
 
       currentTab = tab;
