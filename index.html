@@ -375,11 +375,11 @@
             <div class="grid grid-cols-3 gap-2 text-xs bg-slate-950 p-2 rounded-lg border border-slate-800">
               <div>
                 <label class="text-slate-400 block mb-0.5 text-[11px]">小盒長 (cm)</label>
-                <input type="number" id="pack-SL" value="3" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
+                <input type="number" id="pack-SL" value="4" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
               </div>
               <div>
                 <label class="text-slate-400 block mb-0.5 text-[11px]">小盒闊 (cm)</label>
-                <input type="number" id="pack-SW" value="2" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
+                <input type="number" id="pack-SW" value="3" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
               </div>
               <div>
                 <label class="text-slate-400 block mb-0.5 text-[11px]">小盒高 (cm)</label>
@@ -919,11 +919,7 @@
     }
 
     // =========================================================================
-    // 2. 老師版 / 學生版權限、分頁與例題鎖定控制
-    //    規則 1：老師解鎖分頁/例題時，學生可觀看內容，但不可拉動任何拉桿
-    //    規則 2：老師再次鎖定分頁/例題時，學生只能看回分頁 1，不能看其他分頁/例題
-    //    規則 3：老師按下「🔓 學生操作：已開放」，學生才能拉動任何拉桿
-    //    規則 4：老師按下「🔒 學生操作：已鎖定」，學生不能拉動任何拉桿
+    // 2. 老師版 / 學生版權限、分頁與例題鎖定控制（確保兩版內容與初始設定一致）
     // =========================================================================
     function isStudentInteractive() {
       if (appMode === "teacher" && isTeacherUnlocked) return true;
@@ -988,12 +984,10 @@
 
     function toggleTabUnlock(id) {
       if (id === 1) {
-        // 分頁 1 作為學生唯讀/鎖定時的基本返回頁面，保持開放
         roomControlState.unlockedTabs[1] = true;
       } else {
         roomControlState.unlockedTabs[id] = !roomControlState.unlockedTabs[id];
         if (id === 2 && !roomControlState.unlockedTabs[2]) {
-          // 鎖定分頁 2 時一併鎖定屬於分頁 2 的例題 2、3、4
           roomControlState.unlockedPresets[2] = false;
           roomControlState.unlockedPresets[3] = false;
           roomControlState.unlockedPresets[4] = false;
@@ -1012,21 +1006,41 @@
       publishControlState();
     }
 
-    function resetStudentToTab1() {
-      activePreset = 1;
+    // 老師版與學生版共用的分頁初始設定，保證兩版內容完全一致
+    function applyTabDefaultSettings(tab) {
       stopPackAnimation();
       boxRotationState = 0;
       hasLid = false;
-      document.getElementById('in-L').value = 22;
-      document.getElementById('in-W').value = 12;
-      document.getElementById('in-H').value = 11;
-      document.getElementById('in-T').value = 1;
-      document.getElementById('in-peel').value = 35;
-      document.getElementById('ai-prompt-hint').innerText = "例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？";
       const btnNo = document.getElementById('btn-nolids');
       if (btnNo) {
         btnNo.className = "px-3 py-1 rounded-md text-xs font-bold bg-sky-600 text-white";
       }
+
+      if (tab === 1) {
+        activePreset = 1;
+        document.getElementById('in-L').value = 22;
+        document.getElementById('in-W').value = 12;
+        document.getElementById('in-H').value = 11;
+        document.getElementById('in-T').value = 1;
+        document.getElementById('in-peel').value = 0;
+        document.getElementById('ai-prompt-hint').innerText = "例題1：慢慢拉動上方「💥 剝離木板」拉桿，觀察外層木板向外移開時，無蓋容器的長、闊、高有什麼改變？";
+      } else if (tab === 2) {
+        activePreset = 0;
+        document.getElementById('in-T').value = 0;
+        document.getElementById('in-L').value = 20;
+        document.getElementById('in-W').value = 12;
+        document.getElementById('in-H').value = 8;
+        document.getElementById('in-peel').value = 0;
+        document.getElementById('pack-SL').value = 4;
+        document.getElementById('pack-SW').value = 3;
+        document.getElementById('pack-SH').value = 2;
+        document.getElementById('in-pack-progress').value = 100;
+        document.getElementById('ai-prompt-hint').innerText = "分頁 2（裝載小長方體模擬）：容器無厚度（0 cm），外部長 20 cm、闊 12 cm、高 8 cm，裝入長 4 cm、闊 3 cm、高 2 cm 的小長方體。可拉動「逐個裝入動畫演示進度」或點擊「🔄 旋轉擺放方向」觀察裝載情況！";
+      }
+    }
+
+    function resetStudentToTab1() {
+      applyTabDefaultSettings(1);
       switchTab(1, true);
     }
 
@@ -1132,10 +1146,15 @@
       const banner = document.getElementById("student-readonly-banner");
       banner.classList.toggle("hidden", isTeacherView || canOperate);
 
-      // 規則 2：若學生目前所在的例題或分頁被老師重新鎖定，立即返回分頁 1
+      // 若學生目前所在的例題或分頁被鎖定，依權限返回對應基準畫面
       if (!isTeacherView) {
-        if (activePreset !== 1 && !roomControlState.unlockedPresets[activePreset]) {
-          resetStudentToTab1();
+        if ([2, 3, 4].includes(activePreset) && !roomControlState.unlockedPresets[activePreset]) {
+          if (roomControlState.unlockedTabs[2]) {
+            applyTabDefaultSettings(2);
+            if (scene) updateModel();
+          } else {
+            resetStudentToTab1();
+          }
         } else if (!canStudentViewTab(currentTab)) {
           resetStudentToTab1();
         }
@@ -1181,7 +1200,7 @@
         }
       });
 
-      // 規則 1、3、4：所有拉桿與操作控制項，完全由老師的「學生操作開關」統一控制
+      // 所有拉桿與操作控制項，由老師的「學生操作開關」統一控制
       if (!canOperate) {
         stopPackAnimation();
       }
@@ -1340,6 +1359,7 @@
     }
 
     function updateModel() {
+      if (!mainGroup) return;
       clearGroup();
 
       const L = parseFloat(document.getElementById('in-L').value);
@@ -1382,8 +1402,8 @@
         mainGroup.add(innerBox);
 
       } else if (currentTab === 2) {
-        const rawSL = Math.max(1, parseFloat(document.getElementById('pack-SL').value) || 3);
-        const rawSW = Math.max(1, parseFloat(document.getElementById('pack-SW').value) || 2);
+        const rawSL = Math.max(1, parseFloat(document.getElementById('pack-SL').value) || 4);
+        const rawSW = Math.max(1, parseFloat(document.getElementById('pack-SW').value) || 3);
         const rawSH = Math.max(1, parseFloat(document.getElementById('pack-SH').value) || 2);
 
         const { sL, sW, sH } = getOrientedDims(rawSL, rawSW, rawSH, boxRotationState);
@@ -1570,6 +1590,7 @@
         document.getElementById('in-L').value = 12;
         document.getElementById('in-W').value = 9;
         document.getElementById('in-H').value = 7;
+        document.getElementById('in-peel').value = 0;
         document.getElementById('pack-SL').value = 3;
         document.getElementById('pack-SW').value = 2;
         document.getElementById('pack-SH').value = 2;
@@ -1582,6 +1603,7 @@
         document.getElementById('in-L').value = 17;
         document.getElementById('in-W').value = 12;
         document.getElementById('in-H').value = 9;
+        document.getElementById('in-peel').value = 0;
         document.getElementById('pack-SL').value = 3;
         document.getElementById('pack-SW').value = 3;
         document.getElementById('pack-SH').value = 3;
@@ -1603,10 +1625,6 @@
       if (!force && !isTeacherView && !canStudentViewTab(tab)) {
         alert("🔒 此分頁目前尚未解鎖，請等待老師開放。");
         return;
-      }
-
-      if (!force && tab === 1 && activePreset !== 1) {
-        activePreset = 1;
       }
 
       currentTab = tab;
@@ -1639,8 +1657,14 @@
         viewQuiz.classList.add('hidden');
         if (tab === 1) {
           panel2.classList.add('hidden');
+          if (!force) {
+            applyTabDefaultSettings(1);
+          }
         } else {
           panel2.classList.remove('hidden');
+          if (!force) {
+            applyTabDefaultSettings(2);
+          }
         }
         const legend = document.getElementById('canvas-legend');
         if (legend) {
