@@ -522,68 +522,21 @@
         <div id="teacher-pin-error" class="hidden text-xs text-rose-400 mt-2">密碼錯誤，請重新輸入。</div>
       </div>
 
-      <!-- 學生作答視圖 -->
+      <!-- 學生作答視圖（共 3 題） -->
       <div id="quiz-student-view" class="max-w-3xl mx-auto w-full bg-[#131c2e] p-6 rounded-2xl border border-slate-800 shadow-xl">
-        <h2 class="text-xl font-bold text-sky-400 mb-3">📝 課堂即時檢測（請輸入班號並選擇課題）</h2>
+        <h2 class="text-xl font-bold text-sky-400 mb-3">📝 課堂即時檢測（請輸入班號並完成以下 3 題）</h2>
 
-        <div class="mb-5 max-w-xs">
+        <div class="mb-6 max-w-xs">
           <label class="block text-xs text-slate-400 mb-1">班號（例如：05）</label>
           <input type="text" id="stu-no" placeholder="輸入班號" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white">
         </div>
 
-        <!-- 兩個主題切換按鈕 -->
-        <div class="mb-6 flex flex-wrap gap-3">
-          <button type="button" onclick="selectTopic('open')" id="topic-btn-open" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-600 text-white border border-sky-400 shadow transition">
-            📦 無蓋容器
-          </button>
-          <button type="button" onclick="selectTopic('pack')" id="topic-btn-pack" class="px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition">
-            🧱 盛載小長方體
-          </button>
-        </div>
-
-        <!-- ==================== 主題一：無蓋容器（3 題） ==================== -->
-        <div id="topic-panel-open" class="space-y-6">
-          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
-            <p class="font-bold text-white mb-3">第 1 題（選擇題）：一個<span class="text-amber-400 underline">無蓋</span>長方體木盒，外部長 22 cm、闊 12 cm、高 11 cm，木板厚 1 cm。這個木盒的容量是多少？</p>
-            <div class="space-y-2 text-sm">
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q1" value="A"> <span>A. 20 × 10 × 10 = 2000 cm³</span>
-              </label>
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q1" value="B"> <span>B. 20 × 10 × 9 = 1800 cm³</span>
-              </label>
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q1" value="C"> <span>C. 21 × 11 × 10 = 2310 cm³</span>
-              </label>
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q1" value="D"> <span>D. 22 × 12 × 11 = 2904 cm³</span>
-              </label>
-            </div>
-          </div>
-
-          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
-            <p class="font-bold text-white mb-3">第 2 題（選擇題）：一個<span class="text-emerald-400 underline">無蓋</span>正方體膠箱，外部邊長 14 cm，膠箱壁厚 2 cm。這個膠箱的容量是多少？</p>
-            <div class="space-y-2 text-sm">
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q2" value="A"> <span>A. 10 × 10 × 10 = 1000 mL</span>
-              </label>
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q2" value="B"> <span>B. 10 × 10 × 12 = 1200 mL</span>
-              </label>
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q2" value="C"> <span>C. 12 × 12 × 12 = 1728 mL</span>
-              </label>
-              <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="open_q2" value="D"> <span>D. 14 × 14 × 14 = 2744 mL</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- 無蓋容器第 3 題：填數字 + 拖曳運算符號 + 填答案 -->
+        <div class="space-y-6">
+          <!-- ==================== 第 1 題（原附件第 3 題改為第 1 題，不設自行核對） ==================== -->
           <div class="bg-slate-950/80 p-4 rounded-xl border border-sky-500/30 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="font-bold text-white">第 3 題（數式與計算）：一個<span class="text-amber-400 underline">無蓋</span>長方體水缸，外部長 30 cm、闊 20 cm、高 16 cm，玻璃厚 2 cm。求水缸內部高及內部容量：</p>
-              <button type="button" onclick="resetFormulaBuilder('open')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">重設符號</button>
+              <p class="font-bold text-white">第 1 題（數式與計算）：一個<span class="text-amber-400 underline">無蓋</span>長方體水缸，外部長 30 cm、闊 20 cm、高 16 cm，玻璃厚 2 cm。求水缸內部高及內部容量：</p>
+              <button type="button" onclick="resetFormulaBuilder()" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">重設符號</button>
             </div>
             <p class="text-xs text-slate-400">💡 提示：先填寫「外部高」與「厚度」數字，再將下方運算符號拖曳（或點擊選中後點格子）放入數式中，最後填寫答案。</p>
 
@@ -600,119 +553,62 @@
             <!-- 數式拼組區 -->
             <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
               <span class="text-slate-300 font-semibold">內部高：</span>
-              <input type="number" id="open_q3_n1" placeholder="數字" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span id="open_q3_op1" data-slot="open_q3_op1" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'open_q3_op1')" onclick="fillSlotWithPicked('open_q3_op1')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
-              <input type="number" id="open_q3_n2" placeholder="數字" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <input type="number" id="q1_n1" placeholder="數字" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="q1_op1" data-slot="q1_op1" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'q1_op1')" onclick="fillSlotWithPicked('q1_op1')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="q1_n2" placeholder="數字" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
               <span>=</span>
-              <input type="number" id="open_q3_ans_h" placeholder="高" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
+              <input type="number" id="q1_ans_h" placeholder="高" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
               <span class="text-xs text-slate-400">cm</span>
             </div>
 
             <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
               <span class="text-slate-300 font-semibold">內部容量：</span>
-              <input type="number" id="open_q3_n3" placeholder="內長" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span id="open_q3_op2" data-slot="open_q3_op2" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'open_q3_op2')" onclick="fillSlotWithPicked('open_q3_op2')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
-              <input type="number" id="open_q3_n4" placeholder="內闊" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span id="open_q3_op3" data-slot="open_q3_op3" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'open_q3_op3')" onclick="fillSlotWithPicked('open_q3_op3')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
-              <input type="number" id="open_q3_n5" placeholder="內高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <input type="number" id="q1_n3" placeholder="內長" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="q1_op2" data-slot="q1_op2" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'q1_op2')" onclick="fillSlotWithPicked('q1_op2')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="q1_n4" placeholder="內闊" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
+              <span id="q1_op3" data-slot="q1_op3" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'q1_op3')" onclick="fillSlotWithPicked('q1_op3')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
+              <input type="number" id="q1_n5" placeholder="內高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
               <span>=</span>
-              <input type="number" id="open_q3_ans_vol" placeholder="容量" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
+              <input type="number" id="q1_ans_vol" placeholder="容量" class="w-24 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
               <span class="text-xs text-slate-400">cm³</span>
             </div>
-
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <button type="button" onclick="checkTopicWork('open')" class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
-                🔍 自行核對第 3 題
-              </button>
-              <div id="open_q3_self_check" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
-            </div>
           </div>
-        </div>
 
-        <!-- ==================== 主題二：盛載小長方體（3 題） ==================== -->
-        <div id="topic-panel-pack" class="hidden space-y-6">
+          <!-- ==================== 第 2 題（保留原第 2 題） ==================== -->
           <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
-            <p class="font-bold text-white mb-3">第 1 題（選擇題）：一個內部尺寸為 <span class="text-emerald-400">10 cm × 7 cm × 6 cm</span> 的箱子，最多可放入多少個 <span class="text-amber-400">3 cm × 2 cm × 2 cm</span> 的小長方體？（不可切割）</p>
+            <p class="font-bold text-white mb-3">第 2 題（選擇題）：一個<span class="text-emerald-400 underline">無蓋</span>正方體膠箱，外部邊長 14 cm，膠箱壁厚 2 cm。這個膠箱的容量是多少？</p>
             <div class="space-y-2 text-sm">
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q1" value="A"> <span>A. 35 個（總容積 420 ÷ 12）</span>
+                <input type="radio" name="quiz_q2" value="A"> <span>A. 10 × 10 × 10 = 1000 mL</span>
               </label>
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q1" value="B"> <span>B. 27 個（3 × 3 × 3）</span>
+                <input type="radio" name="quiz_q2" value="B"> <span>B. 10 × 10 × 12 = 1200 mL</span>
               </label>
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q1" value="C"> <span>C. 18 個</span>
+                <input type="radio" name="quiz_q2" value="C"> <span>C. 12 × 12 × 12 = 1728 mL</span>
               </label>
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q1" value="D"> <span>D. 12 個</span>
+                <input type="radio" name="quiz_q2" value="D"> <span>D. 14 × 14 × 14 = 2744 mL</span>
               </label>
             </div>
           </div>
 
-          <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-800">
-            <p class="font-bold text-white mb-3">第 2 題（選擇題）：計算容器最多可裝入多少個小長方體時，為什麼不能直接用「容器內部容量 ÷ 小長方體體積」？</p>
+          <!-- ==================== 第 3 題（新增盛載小長方體題目） ==================== -->
+          <div class="bg-slate-950/80 p-4 rounded-xl border border-emerald-500/30">
+            <p class="font-bold text-white mb-3">第 3 題（選擇題）：一個長方體紙箱的內部長 <span class="text-emerald-400">20 cm</span>，闊 <span class="text-emerald-400">16 cm</span>，高 <span class="text-emerald-400">10 cm</span>，最多可以裝多少個長 <span class="text-amber-400">4 cm</span>、闊 <span class="text-amber-400">3 cm</span>、高 <span class="text-amber-400">2 cm</span> 的小長方體？</p>
             <div class="space-y-2 text-sm">
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q2" value="A"> <span>A. 因為除法計算太慢</span>
+                <input type="radio" name="quiz_q3" value="A"> <span>A. 5 × 5 × 5 = 125 個</span>
               </label>
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q2" value="B"> <span>B. 因為各邊除不盡留下的餘數空隙太窄，放不下完整小盒</span>
+                <input type="radio" name="quiz_q3" value="B"> <span>B. 5 × 8 × 3 = 120 個</span>
               </label>
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q2" value="C"> <span>C. 因為小長方體會變形</span>
+                <input type="radio" name="quiz_q3" value="C"> <span>C. 3200 ÷ 24 = 133 個（餘 8 cm³）</span>
               </label>
               <label class="flex items-center gap-3 p-2.5 rounded-lg bg-[#162032] hover:bg-slate-800 cursor-pointer border border-slate-700/80">
-                <input type="radio" name="pack_q2" value="D"> <span>D. 因為只能裝一層</span>
+                <input type="radio" name="quiz_q3" value="D"> <span>D. 10 × 5 × 2 = 100 個</span>
               </label>
-            </div>
-          </div>
-
-          <!-- 盛載小長方體第 3 題：填數字 + 拖曳運算符號 + 填答案 -->
-          <div class="bg-slate-950/80 p-4 rounded-xl border border-emerald-500/30 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <p class="font-bold text-white">第 3 題（數式與計算）：一個內部尺寸為 <span class="text-emerald-400">15 cm × 10 cm × 8 cm</span> 的箱子，放入邊長 <span class="text-amber-400">3 cm</span> 的正方體小盒。求「高邊」最多可放幾層及「箱子最多可放」多少個：</p>
-              <button type="button" onclick="resetFormulaBuilder('pack')" class="text-xs px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700">重設符號</button>
-            </div>
-            <p class="text-xs text-slate-400">💡 提示：填入對應數字並將運算符號拖曳（或點擊選中後點格子）放入數式中，再填寫答案。</p>
-
-            <!-- 運算符號拖曳列 -->
-            <div class="flex flex-wrap items-center gap-2 bg-[#162032] p-2.5 rounded-lg border border-slate-700/80">
-              <span class="text-xs text-slate-300 font-bold mr-1">運算符號：</span>
-              <span draggable="true" ondragstart="dragOp(event, '+')" onclick="pickOp('+')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">+</span>
-              <span draggable="true" ondragstart="dragOp(event, '−')" onclick="pickOp('−')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">−</span>
-              <span draggable="true" ondragstart="dragOp(event, '×')" onclick="pickOp('×')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">×</span>
-              <span draggable="true" ondragstart="dragOp(event, '÷')" onclick="pickOp('÷')" class="op-chip px-3 py-1 rounded-md bg-emerald-600/30 hover:bg-emerald-600/50 border border-emerald-400 text-emerald-200 font-bold cursor-grab">÷</span>
-              <span id="picked-op-hint-pack" class="text-xs text-emerald-300 ml-auto"></span>
-            </div>
-
-            <!-- 數式拼組區 -->
-            <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
-              <span class="text-slate-300 font-semibold">高邊層數：</span>
-              <input type="number" id="pack_q3_n1" placeholder="內高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span id="pack_q3_op1" data-slot="pack_q3_op1" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'pack_q3_op1')" onclick="fillSlotWithPicked('pack_q3_op1')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
-              <input type="number" id="pack_q3_n2" placeholder="小盒高" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span>=</span>
-              <input type="number" id="pack_q3_ans_layer" placeholder="層數" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
-              <span class="text-xs text-slate-400">層（取整數）</span>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-2 text-sm bg-[#162032] p-3 rounded-xl border border-slate-700/80">
-              <span class="text-slate-300 font-semibold">最多可放：</span>
-              <input type="number" id="pack_q3_n3" placeholder="長邊數" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span id="pack_q3_op2" data-slot="pack_q3_op2" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'pack_q3_op2')" onclick="fillSlotWithPicked('pack_q3_op2')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
-              <input type="number" id="pack_q3_n4" placeholder="闊邊數" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span id="pack_q3_op3" data-slot="pack_q3_op3" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="dropOp(event, 'pack_q3_op3')" onclick="fillSlotWithPicked('pack_q3_op3')" class="op-slot" title="拖曳或點擊填入運算符號">?</span>
-              <input type="number" id="pack_q3_n5" placeholder="高邊層" class="w-16 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-white font-bold">
-              <span>=</span>
-              <input type="number" id="pack_q3_ans_total" placeholder="總數" class="w-20 bg-slate-950 border border-slate-600 rounded-lg px-2 py-1 text-center text-emerald-300 font-bold">
-              <span class="text-xs text-slate-400">個</span>
-            </div>
-
-            <div class="flex flex-wrap items-center gap-3 pt-1">
-              <button type="button" onclick="checkTopicWork('pack')" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
-                🔍 自行核對第 3 題
-              </button>
-              <div id="pack_q3_self_check" class="hidden text-xs rounded-lg px-3 py-2 border"></div>
             </div>
           </div>
         </div>
@@ -759,10 +655,10 @@
             <thead class="text-xs text-slate-400 border-b border-slate-800">
               <tr>
                 <th class="py-2 px-3">班號</th>
-                <th class="py-2 px-3">課題</th>
-                <th class="py-2 px-3">第 1 題</th>
-                <th class="py-2 px-3">第 2 題</th>
-                <th class="py-2 px-3">第 3 題（數式與答案）</th>
+                <th class="py-2 px-3">第 1 題（無蓋水缸計算）</th>
+                <th class="py-2 px-3">第 2 題（無蓋膠箱）</th>
+                <th class="py-2 px-3">第 3 題（裝載小長方體）</th>
+                <th class="py-2 px-3">得分</th>
                 <th class="py-2 px-3">AI 錯因標籤</th>
               </tr>
             </thead>
@@ -775,7 +671,7 @@
 
   <script>
     // =========================================================================
-    // 0. 內建《小六數學：容量與體積》17 頁教學簡報資料（與附件 PDF 100% 對應）
+    // 0. 內建《小六數學：容量與體積》17 頁教學簡報資料
     // =========================================================================
     const BUILTIN_SLIDES = [
       {
@@ -1172,7 +1068,7 @@
       }
     ];
 
-    let currentSlideIndex = 0; // 0-based index for BUILTIN_SLIDES or customPdfDoc
+    let currentSlideIndex = 0;
     let slideFollowTeacher = true;
     let customPdfDoc = null;
     let customPdfTotalPages = 0;
@@ -1188,22 +1084,18 @@
     const currentRoom = "6A";
     const TEACHER_PIN = "0311";
     const STORAGE_KEY_STATE = "math6m2_ably_state_" + currentRoom;
-    const STORAGE_KEY_SUBS = "math6m2_ably_subs_" + currentRoom;
+    const STORAGE_KEY_SUBS = "math6m2_ably_subs_v2_" + currentRoom;
 
     let isTeacherUnlocked = false;
-    let appMode = "student"; // 'student' | 'teacher'
-    let activeQuizRole = "student"; // 'student' | 'teacher'
-    let activeQuizTopic = "open"; // 'open' | 'pack'
+    let appMode = "student";
+    let activeQuizRole = "student";
     let selectedOp = null;
     let activePreset = 1;
 
     const slotState = {
-      open_q3_op1: "",
-      open_q3_op2: "",
-      open_q3_op3: "",
-      pack_q3_op1: "",
-      pack_q3_op2: "",
-      pack_q3_op3: ""
+      q1_op1: "",
+      q1_op2: "",
+      q1_op3: ""
     };
 
     const PRESET_META = {
@@ -1424,7 +1316,6 @@
         };
       }
 
-      // 若老師剛將學生目前檢視的例題鎖定，立即解除該例題狀態
       if (prevPreset && !roomControlState.unlockedPresets[prevPreset]) {
         activePreset = roomControlState.unlockedPresets[1] ? 1 : 0;
         if (currentTab === 2 && roomControlState.unlockedTabs[2]) {
@@ -1658,14 +1549,12 @@
         builtinEl.innerHTML = BUILTIN_SLIDES[currentSlideIndex].html;
       }
 
-      // 更新縮圖高亮與捲動位置
       buildSlideThumbnails();
       const activeThumb = document.getElementById("slide-thumb-" + currentSlideIndex);
       if (activeThumb) {
         activeThumb.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
       }
 
-      // 更新翻頁按鈕可用狀態
       const canFlip = canStudentFlipSlides();
       const prevBtn = document.getElementById("btn-slide-prev");
       const nextBtn = document.getElementById("btn-slide-next");
@@ -1716,7 +1605,6 @@
     function openSlidePreset(presetId, peelHalf) {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
       if (!isTeacherView && !roomControlState.unlockedPresets[presetId]) {
-        // 若老師尚未解鎖該例題，自動切換到分頁 1 讓學生先觀看基本模型
         switchTab(1);
         return;
       }
@@ -1764,7 +1652,6 @@
       }
     }
 
-    // 鍵盤左右鍵快速翻頁
     document.addEventListener("keydown", (e) => {
       if (currentTab !== 0) return;
       const tag = document.activeElement ? document.activeElement.tagName : "";
@@ -1792,7 +1679,6 @@
         return;
       }
       if (mode === "student" && appMode === "teacher" && isTeacherUnlocked) {
-        // 預覽學生版前先確保當前設定已廣播給學生
         publishControlState();
         stopTeacherHeartbeat();
       }
@@ -2034,17 +1920,14 @@
         }
       }
 
-      // 唯讀提示列僅在 3D 分頁（分頁 1、2）且學生唯讀時顯示
       const banner = document.getElementById("student-readonly-banner");
       const showReadonlyBanner = (currentTab === 1 || currentTab === 2) && !isTeacherView && !canOperate;
       banner.classList.toggle("hidden", !showReadonlyBanner);
 
-      // 若目前分頁被鎖定則自動返回分頁 1
       if (!isTeacherView && !canStudentViewTab(currentTab)) {
         resetStudentToTab1();
       }
 
-      // 更新分頁 1～3 按鈕鎖定狀態與外觀
       [1, 2, 3].forEach(t => {
         const badge = document.getElementById("tab-lock-badge-" + t);
         const btn = document.getElementById("tab-btn-" + t);
@@ -2065,7 +1948,6 @@
         }
       });
 
-      // 更新例題 1～4 按鈕鎖定狀態與外觀
       [1, 2, 3, 4].forEach(p => {
         const badge = document.getElementById("preset-lock-badge-" + p);
         const pBtn = document.getElementById("preset-btn-" + p);
@@ -2107,7 +1989,7 @@
     // 4. Three.js 3D 場景與連續剝離木板、小長方體分步裝載
     // =========================================================================
     let scene, camera, renderer, controls, mainGroup;
-    let currentTab = 0; // 預設開啟「0. 教學簡報」分頁
+    let currentTab = 0;
     let hasLid = false;
     let isXray = true;
     let showOuterLabels = false;
@@ -2620,28 +2502,8 @@
     }
 
     // =========================================================================
-    // 5. 分頁 3：學生作答、運算符號拖曳/點選與教師 AI 診斷報告
+    // 5. 分頁 3：學生作答、運算符號拖曳/點選與教師 AI 診斷報告（共 3 題）
     // =========================================================================
-    function selectTopic(topic) {
-      activeQuizTopic = topic;
-      const btnOpen = document.getElementById('topic-btn-open');
-      const btnPack = document.getElementById('topic-btn-pack');
-      const panelOpen = document.getElementById('topic-panel-open');
-      const panelPack = document.getElementById('topic-panel-pack');
-
-      if (topic === 'open') {
-        btnOpen.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-600 text-white border border-sky-400 shadow transition";
-        btnPack.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition";
-        panelOpen.classList.remove('hidden');
-        panelPack.classList.add('hidden');
-      } else {
-        btnPack.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-emerald-600 text-white border border-emerald-400 shadow transition";
-        btnOpen.className = "px-4 py-2.5 rounded-xl text-sm font-bold bg-slate-900 text-slate-300 border border-slate-700 hover:bg-slate-800 transition";
-        panelPack.classList.remove('hidden');
-        panelOpen.classList.add('hidden');
-      }
-    }
-
     function dragOp(ev, op) {
       ev.dataTransfer.setData("text/plain", op);
       selectedOp = op;
@@ -2679,10 +2541,7 @@
     function pickOp(op) {
       selectedOp = op;
       const h1 = document.getElementById("picked-op-hint");
-      const h2 = document.getElementById("picked-op-hint-pack");
-      const txt = `已選符號：${op}（請點選數式中的 ? 格子）`;
-      if (h1) h1.innerText = txt;
-      if (h2) h2.innerText = txt;
+      if (h1) h1.innerText = `已選符號：${op}（請點選數式中的 ? 格子）`;
     }
 
     function fillSlotWithPicked(slotId) {
@@ -2693,117 +2552,69 @@
       }
     }
 
-    function resetFormulaBuilder(topic) {
+    function resetFormulaBuilder() {
       selectedOp = null;
       const h1 = document.getElementById("picked-op-hint");
-      const h2 = document.getElementById("picked-op-hint-pack");
       if (h1) h1.innerText = "";
-      if (h2) h2.innerText = "";
 
-      if (topic === 'open') {
-        ['open_q3_n1', 'open_q3_n2', 'open_q3_ans_h', 'open_q3_n3', 'open_q3_n4', 'open_q3_n5', 'open_q3_ans_vol'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = "";
-        });
-        ['open_q3_op1', 'open_q3_op2', 'open_q3_op3'].forEach(s => setSlotValue(s, ""));
-        document.getElementById('open_q3_self_check').classList.add('hidden');
-      } else {
-        ['pack_q3_n1', 'pack_q3_n2', 'pack_q3_ans_layer', 'pack_q3_n3', 'pack_q3_n4', 'pack_q3_n5', 'pack_q3_ans_total'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = "";
-        });
-        ['pack_q3_op1', 'pack_q3_op2', 'pack_q3_op3'].forEach(s => setSlotValue(s, ""));
-        document.getElementById('pack_q3_self_check').classList.add('hidden');
-      }
+      ['q1_n1', 'q1_n2', 'q1_ans_h', 'q1_n3', 'q1_n4', 'q1_n5', 'q1_ans_vol'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = "";
+      });
+      ['q1_op1', 'q1_op2', 'q1_op3'].forEach(s => setSlotValue(s, ""));
     }
 
-    function evaluateQ3(topic) {
-      if (topic === 'open') {
-        const n1 = parseFloat(document.getElementById('open_q3_n1').value);
-        const op1 = slotState.open_q3_op1;
-        const n2 = parseFloat(document.getElementById('open_q3_n2').value);
-        const ansH = parseFloat(document.getElementById('open_q3_ans_h').value);
+    function evaluateQ1() {
+      const rawN1 = document.getElementById('q1_n1').value.trim();
+      const rawN2 = document.getElementById('q1_n2').value.trim();
+      const rawAnsH = document.getElementById('q1_ans_h').value.trim();
+      const rawN3 = document.getElementById('q1_n3').value.trim();
+      const rawN4 = document.getElementById('q1_n4').value.trim();
+      const rawN5 = document.getElementById('q1_n5').value.trim();
+      const rawAnsVol = document.getElementById('q1_ans_vol').value.trim();
 
-        const n3 = parseFloat(document.getElementById('open_q3_n3').value);
-        const op2 = slotState.open_q3_op2;
-        const n4 = parseFloat(document.getElementById('open_q3_n4').value);
-        const op3 = slotState.open_q3_op3;
-        const n5 = parseFloat(document.getElementById('open_q3_n5').value);
-        const ansVol = parseFloat(document.getElementById('open_q3_ans_vol').value);
+      const op1 = slotState.q1_op1;
+      const op2 = slotState.q1_op2;
+      const op3 = slotState.q1_op3;
 
-        const hOk = (n1 === 16 && op1 === '−' && n2 === 2 && ansH === 14);
-        const dimsOk = (n3 === 26 && n4 === 16 && n5 === 14);
-        const opsOk = (op2 === '×' && op3 === '×');
-        const volOk = (ansVol === 5824);
+      const isComplete = !!(rawN1 && op1 && rawN2 && rawAnsH && rawN3 && op2 && rawN4 && op3 && rawN5 && rawAnsVol);
 
-        let tag = "正確";
-        if (!(hOk && dimsOk && opsOk && volOk)) {
-          if (n1 === 16 && op1 === '−' && n2 === 4) {
-            tag = "無蓋誤減兩層高";
-          } else if (n3 === 28 || n4 === 18) {
-            tag = "忘記減壁厚";
-          } else {
-            tag = "數式或計算有誤";
-          }
-        }
-        return {
-          correct: (hOk && dimsOk && opsOk && volOk),
-          tag,
-          summary: `高：${n1 || '?'} ${op1 || '?'} ${n2 || '?'} = ${ansH || '?'}；容量：${n3 || '?'} ${op2 || '?'} ${n4 || '?'} ${op3 || '?'} ${n5 || '?'} = ${ansVol || '?'}`
-        };
-      } else {
-        const n1 = parseFloat(document.getElementById('pack_q3_n1').value);
-        const op1 = slotState.pack_q3_op1;
-        const n2 = parseFloat(document.getElementById('pack_q3_n2').value);
-        const ansLayer = parseFloat(document.getElementById('pack_q3_ans_layer').value);
+      const n1 = parseFloat(rawN1);
+      const n2 = parseFloat(rawN2);
+      const ansH = parseFloat(rawAnsH);
+      const n3 = parseFloat(rawN3);
+      const n4 = parseFloat(rawN4);
+      const n5 = parseFloat(rawN5);
+      const ansVol = parseFloat(rawAnsVol);
 
-        const n3 = parseFloat(document.getElementById('pack_q3_n3').value);
-        const op2 = slotState.pack_q3_op2;
-        const n4 = parseFloat(document.getElementById('pack_q3_n4').value);
-        const op3 = slotState.pack_q3_op3;
-        const n5 = parseFloat(document.getElementById('pack_q3_n5').value);
-        const ansTotal = parseFloat(document.getElementById('pack_q3_ans_total').value);
+      const hOk = (n1 === 16 && op1 === '−' && n2 === 2 && ansH === 14);
+      const dimsOk = (((n3 === 26 && n4 === 16) || (n3 === 16 && n4 === 26)) && n5 === 14);
+      const opsOk = (op2 === '×' && op3 === '×');
+      const volOk = (ansVol === 5824);
 
-        const layerOk = (n1 === 8 && op1 === '÷' && n2 === 3 && ansLayer === 2);
-        const totalOk = (n3 === 5 && op2 === '×' && n4 === 3 && op3 === '×' && n5 === 2 && ansTotal === 30);
-
-        let tag = "正確";
-        if (!(layerOk && totalOk)) {
-          if (ansLayer === 3) {
-            tag = "除法餘數未捨去取整數";
-          } else if (ansTotal === 400) {
-            tag = "直接用總容積相除";
-          } else {
-            tag = "分步擺放算式有誤";
-          }
-        }
-        return {
-          correct: (layerOk && totalOk),
-          tag,
-          summary: `層：${n1 || '?'} ${op1 || '?'} ${n2 || '?'} = ${ansLayer || '?'}；總數：${n3 || '?'} ${op2 || '?'} ${n4 || '?'} ${op3 || '?'} ${n5 || '?'} = ${ansTotal || '?'}`
-        };
-      }
-    }
-
-    function checkTopicWork(topic) {
-      const res = evaluateQ3(topic);
-      const box = document.getElementById(topic === 'open' ? 'open_q3_self_check' : 'pack_q3_self_check');
-      box.classList.remove('hidden');
-      if (res.correct) {
-        box.className = "text-xs rounded-lg px-3 py-2 border bg-emerald-950/60 border-emerald-500/50 text-emerald-200";
-        box.innerText = "✅ 數式與答案完全正確！可以準備提交作答。";
-      } else {
-        box.className = "text-xs rounded-lg px-3 py-2 border bg-amber-950/60 border-amber-500/50 text-amber-200";
-        if (topic === 'open') {
-          box.innerText = `💡 提示（${res.tag}）：無蓋水缸只需減 1 層底厚（16 − 2 = 14 cm）；內長 30 − 4 = 26 cm，內闊 20 − 4 = 16 cm，再相乘求容量。`;
+      let tag = "完全正確";
+      if (!(hOk && dimsOk && opsOk && volOk)) {
+        if (n1 === 16 && op1 === '−' && n2 === 4) {
+          tag = "無蓋誤減兩層高";
+        } else if (n3 === 28 || n4 === 18) {
+          tag = "只減單邊壁厚";
+        } else if (n3 === 30 || n4 === 20 || n5 === 16) {
+          tag = "忘記減壁厚";
         } else {
-          box.innerText = `💡 提示（${res.tag}）：高 8 ÷ 3 = 2 餘 2，只能放完整 2 層；長放 5 個、闊放 3 個、高放 2 層，相乘得 30 個。`;
+          tag = "數式或計算有誤";
         }
       }
+
+      return {
+        isComplete,
+        correct: (hOk && dimsOk && opsOk && volOk),
+        tag,
+        summary: `高：${rawN1 || '?'} ${op1 || '?'} ${rawN2 || '?'} = ${rawAnsH || '?'}；容量：${rawN3 || '?'} ${op2 || '?'} ${rawN4 || '?'} ${op3 || '?'} ${rawN5 || '?'} = ${rawAnsVol || '?'}`
+      };
     }
 
     function upsertSubmission(sub, broadcast) {
-      const idx = localSubmissions.findIndex(item => String(item.stuNo) === String(sub.stuNo) && item.topic === sub.topic);
+      const idx = localSubmissions.findIndex(item => String(item.stuNo) === String(sub.stuNo));
       if (idx >= 0) {
         localSubmissions[idx] = sub;
       } else {
@@ -2829,49 +2640,44 @@
         return;
       }
 
-      const topic = activeQuizTopic;
-      const q1El = document.querySelector(`input[name="${topic}_q1"]:checked`);
-      const q2El = document.querySelector(`input[name="${topic}_q2"]:checked`);
-      const q1 = q1El ? q1El.value : "";
+      const q1Res = evaluateQ1();
+      const q2El = document.querySelector('input[name="quiz_q2"]:checked');
+      const q3El = document.querySelector('input[name="quiz_q3"]:checked');
       const q2 = q2El ? q2El.value : "";
+      const q3 = q3El ? q3El.value : "";
 
-      if (!q1 || !q2) {
+      if (!q1Res.isComplete || !q2 || !q3) {
         fb.className = "mt-4 p-4 rounded-xl text-sm bg-amber-950/70 border border-amber-500/50 text-amber-200";
-        fb.innerText = "⚠️ 請完成第 1 題與第 2 題選擇題後再提交。";
+        fb.innerText = "⚠️ 請完成第 1 題的數式與答案，並作答第 2 題及第 3 題選擇題後再提交。";
         return;
       }
 
-      const ansQ1 = topic === 'open' ? 'A' : 'B';
-      const ansQ2 = topic === 'open' ? 'B' : 'B';
-      const q3Res = evaluateQ3(topic);
-
-      const q1Ok = (q1 === ansQ1);
-      const q2Ok = (q2 === ansQ2);
+      const q1Ok = q1Res.correct;
+      const q2Ok = (q2 === 'B');
+      const q3Ok = (q3 === 'A');
 
       let aiTag = "完全正確";
-      if (!(q1Ok && q2Ok && q3Res.correct)) {
-        if (topic === 'open') {
-          if (q1 === 'B' || q3Res.tag === "無蓋誤減兩層高") aiTag = "無蓋誤減兩層高";
-          else if (q1 === 'C' || q3Res.tag === "忘記減壁厚") aiTag = "忽略雙邊厚度或無蓋規則";
-          else aiTag = q3Res.tag;
-        } else {
-          if (q1 === 'A' || q3Res.tag === "直接用總容積相除") aiTag = "直接用總容積相除";
-          else if (q3Res.tag === "除法餘數未捨去取整數") aiTag = "除法餘數未捨去取整數";
-          else aiTag = q3Res.tag;
-        }
+      if (!q1Ok) {
+        aiTag = q1Res.tag;
+      } else if (!q2Ok) {
+        if (q2 === 'A') aiTag = "無蓋誤減兩層高";
+        else if (q2 === 'C') aiTag = "只減單邊壁厚";
+        else aiTag = "忘記減壁厚";
+      } else if (!q3Ok) {
+        if (q3 === 'C') aiTag = "直接用總容積相除";
+        else aiTag = "擺放方向未達最大數量";
       }
 
-      const scoreCount = (q1Ok ? 1 : 0) + (q2Ok ? 1 : 0) + (q3Res.correct ? 1 : 0);
+      const scoreCount = (q1Ok ? 1 : 0) + (q2Ok ? 1 : 0) + (q3Ok ? 1 : 0);
 
       const sub = {
         stuNo,
-        topic,
-        q1,
+        q1Summary: q1Res.summary,
         q1Ok,
         q2,
         q2Ok,
-        q3Summary: q3Res.summary,
-        q3Ok: q3Res.correct,
+        q3,
+        q3Ok,
         aiTag,
         scoreCount,
         submittedAt: new Date().toLocaleTimeString('zh-HK', { hour12: false })
@@ -2998,10 +2804,11 @@
       const diagHtml = sortedTags.map(([tag, cnt]) => {
         const pct = Math.round((cnt / total) * 100);
         let advice = "表現良好，可進入延伸挑戰題。";
-        if (tag.includes("無蓋")) advice = "建議利用分頁 1「剝離木板」拉桿示範無蓋容器只有底板 1 層厚度。";
+        if (tag.includes("無蓋")) advice = "建議利用分頁 1「剝離木板」拉桿示範無蓋容器只有底板 1 層厚度（高只減 1 次厚度）。";
         else if (tag.includes("總容積")) advice = "建議用分頁 2 展示各邊除不盡留下的餘數空隙，強化「先求各邊可放數再相乘」。";
-        else if (tag.includes("餘數")) advice = "提醒學生裝載物品不可切割，除法餘數需捨去取整數。";
-        else if (tag.includes("厚度")) advice = "引導學生先畫出外部與內部尺寸對照，確認左右／前後／上下各減幾層厚度。";
+        else if (tag.includes("擺放方向")) advice = "提醒學生比較不同擺放方向，讓長、闊、高各邊盡量整除或減少浪費空間（20÷4=5、16÷3=5餘1、10÷2=5）。";
+        else if (tag.includes("單邊") || tag.includes("壁厚")) advice = "引導學生先畫出外部與內部尺寸對照，確認左右、前後各減 2 層壁厚。";
+        else if (tag.includes("數式")) advice = "引導學生檢查運算符號（減號求內尺寸、乘號求內部容量）與四則計算。";
         return `<div class="p-3 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-2">
           <div><span class="font-bold text-amber-300">${tag}</span>：<span class="text-white font-bold">${cnt} 人</span>（${pct}%）</div>
           <div class="text-xs text-slate-300">${advice}</div>
@@ -3010,52 +2817,62 @@
       document.getElementById('ai-diagnosis-box').innerHTML = diagHtml;
 
       document.getElementById('student-table-body').innerHTML = localSubmissions.map(s => {
-        const topicLabel = s.topic === 'open' ? '📦 無蓋容器' : '🧱 盛載小長方體';
+        const q1Text = s.q1Summary || "-";
         const q1Badge = s.q1Ok
-          ? `<span class="text-emerald-400 font-bold">${s.q1} ✓</span>`
-          : `<span class="text-rose-400 font-bold">${s.q1} ✗</span>`;
+          ? `<span class="text-emerald-300 text-xs">${q1Text} ✓</span>`
+          : `<span class="text-amber-300 text-xs">${q1Text} ✗</span>`;
         const q2Badge = s.q2Ok
           ? `<span class="text-emerald-400 font-bold">${s.q2} ✓</span>`
-          : `<span class="text-rose-400 font-bold">${s.q2} ✗</span>`;
+          : `<span class="text-rose-400 font-bold">${s.q2 || '-'} ✗</span>`;
         const q3Badge = s.q3Ok
-          ? `<span class="text-emerald-300 text-xs">${s.q3Summary} ✓</span>`
-          : `<span class="text-amber-300 text-xs">${s.q3Summary} ✗</span>`;
+          ? `<span class="text-emerald-400 font-bold">${s.q3} ✓</span>`
+          : `<span class="text-rose-400 font-bold">${s.q3 || '-'} ✗</span>`;
         const tagStyle = s.aiTag === "完全正確"
           ? "bg-emerald-500/20 text-emerald-300 border-emerald-500/40"
           : "bg-rose-500/20 text-rose-300 border-rose-500/40";
 
         return `<tr>
           <td class="py-2.5 px-3 font-mono font-bold text-sky-300">${s.stuNo}</td>
-          <td class="py-2.5 px-3 text-xs">${topicLabel}</td>
           <td class="py-2.5 px-3">${q1Badge}</td>
           <td class="py-2.5 px-3">${q2Badge}</td>
           <td class="py-2.5 px-3">${q3Badge}</td>
+          <td class="py-2.5 px-3 font-mono font-bold text-white">${s.scoreCount || 0} / 3</td>
           <td class="py-2.5 px-3"><span class="text-xs px-2 py-0.5 rounded-full border ${tagStyle}">${s.aiTag}</span></td>
         </tr>`;
       }).join("");
     }
 
     function simulate30Students() {
-      const sampleTags = ["完全正確", "無蓋誤減兩層高", "直接用總容積相除", "除法餘數未捨去取整數", "忽略雙邊厚度或無蓋規則"];
+      const sampleTags = [
+        "完全正確",
+        "無蓋誤減兩層高",
+        "直接用總容積相除",
+        "擺放方向未達最大數量",
+        "只減單邊壁厚"
+      ];
       const list = [];
       for (let i = 1; i <= 30; i++) {
         const no = String(i).padStart(2, '0');
-        const topic = i <= 15 ? 'open' : 'pack';
         const tag = sampleTags[i % sampleTags.length];
         const isPerfect = (tag === "完全正確");
+        const q1Ok = (tag === "完全正確" || tag === "直接用總容積相除" || tag === "擺放方向未達最大數量");
+        const q2Ok = (tag !== "無蓋誤減兩層高" && tag !== "只減單邊壁厚");
+        const q3Ok = (tag !== "直接用總容積相除" && tag !== "擺放方向未達最大數量");
+
         list.push({
           stuNo: no,
-          topic,
-          q1: topic === 'open' ? (isPerfect ? 'A' : 'B') : (isPerfect ? 'B' : 'A'),
-          q1Ok: isPerfect,
-          q2: 'B',
-          q2Ok: true,
-          q3Summary: topic === 'open'
-            ? (isPerfect ? '高：16 − 2 = 14；容量：26 × 16 × 14 = 5824' : '高：16 − 4 = 12；容量：26 × 16 × 12 = 4992')
-            : (isPerfect ? '層：8 ÷ 3 = 2；總數：5 × 3 × 2 = 30' : '層：8 ÷ 3 = 3；總數：5 × 3 × 3 = 45'),
-          q3Ok: isPerfect,
+          q1Summary: q1Ok
+            ? '高：16 − 2 = 14；容量：26 × 16 × 14 = 5824'
+            : (tag === "無蓋誤減兩層高"
+              ? '高：16 − 4 = 12；容量：26 × 16 × 12 = 4992'
+              : '高：16 − 2 = 14；容量：28 × 18 × 14 = 7056'),
+          q1Ok,
+          q2: tag === "無蓋誤減兩層高" ? 'A' : (tag === "只減單邊壁厚" ? 'C' : 'B'),
+          q2Ok,
+          q3: tag === "直接用總容積相除" ? 'C' : (tag === "擺放方向未達最大數量" ? 'B' : 'A'),
+          q3Ok,
           aiTag: tag,
-          scoreCount: isPerfect ? 3 : 1,
+          scoreCount: (q1Ok ? 1 : 0) + (q2Ok ? 1 : 0) + (q3Ok ? 1 : 0),
           submittedAt: "模擬測試"
         });
       }
