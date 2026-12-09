@@ -9,12 +9,12 @@
   <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <!-- PDF.js 支援老師隨時匯入其他自訂 PDF 簡報 -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <!-- Ably Realtime / PubSub SDK（支援多來源備援與自動掛載） -->
+  <!-- Ably PubSub Device SDK (相容 MAU 計費方案的瀏覽器端 SDK，支援多來源備援與 ESM/UMD 自動掛載) -->
   <script>
     (function () {
       var umdUrls = [
-        "https://cdn.ably.com/lib/ably.min-2.js",
-        "https://cdn.jsdelivr.net/npm/ably@2/browser/static/ably.min.js"
+        "https://cdn.jsdelivr.net/npm/@ably/pubsub-device@3/dist/browser/ably.min.js",
+        "https://unpkg.com/@ably/pubsub-device@3/dist/browser/ably.min.js"
       ];
 
       function triggerSyncIfReady() {
@@ -57,7 +57,7 @@
         s.src = umdUrls[idx];
         s.onload = function () {
           triggerSyncIfReady();
-          if (!window.Ably && !window.AblyPubSub) {
+          if (!window.AblyPubSub && !window.Ably) {
             loadEsmFallback();
           }
         };
@@ -144,7 +144,7 @@
         <div class="flex items-center gap-2 flex-wrap">
           <h1 class="text-lg md:text-xl font-bold text-white tracking-wide">小六數學：容量和體積 3D 實驗室</h1>
           <span class="text-xs px-2.5 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 font-semibold">AI 視覺化教學</span>
-          <span id="conn-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">連線初始化中...</span>
+          <span id="conn-badge" class="text-xs px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">本機模式（未填 Ably Key）</span>
         </div>
         <p class="text-xs text-slate-400 mt-0.5">學習單位 6M2：教學簡報・有厚度容器內部容量・小長方體裝載空間優化</p>
       </div>
@@ -164,7 +164,7 @@
       <div class="flex flex-wrap gap-2">
         <button onclick="switchTab(0)" id="tab-btn-0" class="tab-active-0 px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>0. 教學簡報</span>
-          <span id="tab-lock-badge-0" class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50">1/17 頁</span>
+          <span id="tab-lock-badge-0" class="text-[10px] px-1.5 py-0.2 rounded bg-amber-500/25 text-amber-200 border border-amber-400/50">17 頁</span>
         </button>
         <button onclick="switchTab(1)" id="tab-btn-1" class="tab-inactive px-3.5 py-2 rounded-xl text-xs md:text-sm font-bold border transition inline-flex items-center gap-1.5">
           <span>1. 容器厚度與內部容量</span>
@@ -184,16 +184,10 @@
 
   <!-- 主內容區 -->
   <main class="flex-1 max-w-7xl w-full mx-auto p-4 space-y-4">
-    <!-- 非阻斷式系統提示橫幅 -->
-    <div id="global-toast-banner" class="hidden bg-amber-950/90 border border-amber-400/60 text-amber-100 px-4 py-2.5 rounded-xl text-xs md:text-sm font-semibold shadow-lg flex items-center justify-between gap-2">
-      <span id="global-toast-text"></span>
-      <button type="button" onclick="hideToastBanner()" class="text-xs px-2 py-0.5 rounded bg-amber-900/80 hover:bg-amber-800 text-amber-200">關閉</button>
-    </div>
-
     <!-- 全域老師版密碼驗證列 -->
     <div id="global-teacher-pin-box" class="hidden max-w-md mx-auto w-full bg-[#131c2e] p-5 rounded-2xl border border-amber-500/40 shadow-xl">
       <h3 class="text-base font-bold text-amber-400 mb-2">🔐 切換至「老師版」密碼驗證</h3>
-      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可同步控制簡報翻頁、解鎖或鎖定學生版的例題 1～4 與分頁 1～3。</p>
+      <p class="text-xs text-slate-400 mb-3">輸入教師密碼解鎖「老師版」，即可同步控制簡報翻頁、解鎖或鎖定學生版的例題 1～4 與分頁。</p>
       <div class="flex gap-2">
         <input type="password" id="global-teacher-pin-input" inputmode="numeric" maxlength="10" placeholder="輸入教師密碼" class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono tracking-widest" onkeydown="if(event.key==='Enter') verifyGlobalTeacherPin()">
         <button onclick="verifyGlobalTeacherPin()" class="px-4 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm">解鎖老師版</button>
@@ -211,7 +205,7 @@
             <span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-200 border border-amber-400/40">Ably 即時同步學生版</span>
             <span id="teacher-student-op-status" class="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-400/40 font-bold">學生端目前：唯讀鎖定中</span>
           </div>
-          <p class="text-xs text-slate-400 mt-0.5">老師在「0. 教學簡報」翻頁或鎖定權限時會即時同步至學生平板；點選「🔓 開放學生操作」可讓學生操作 3D 模型拉桿與例題。</p>
+          <p class="text-xs text-slate-400 mt-0.5">老師在「0. 教學簡報」翻頁時會自動同步至學生平板；點選「🔓 開放學生控制」可讓學生自行操作 3D 模型。</p>
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="btn-toggle-slide-sync" onclick="toggleSlideFollowTeacher()" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold transition">
@@ -236,13 +230,13 @@
 
       <div class="mt-3.5 pt-3.5 border-t border-slate-800/90">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2.5">
-          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制（分頁 0 教學簡報常開）</span>
+          <span class="text-xs font-bold text-sky-300">🧭 學生版分頁權限控制</span>
           <div class="flex gap-2">
             <button type="button" onclick="setAllTabsUnlocked(true)" class="px-2.5 py-1 rounded-lg bg-emerald-700/80 hover:bg-emerald-600 text-white text-[11px] font-bold transition">
               🔓 全部解鎖（1～3）
             </button>
             <button type="button" onclick="setAllTabsUnlocked(false)" class="px-2.5 py-1 rounded-lg bg-rose-700/80 hover:bg-rose-600 text-white text-[11px] font-bold transition">
-              🔒 全部鎖定（1～3）
+              🔒 全部鎖定（2～3）
             </button>
           </div>
         </div>
@@ -250,7 +244,7 @@
       </div>
     </div>
 
-    <!-- ==================== 分頁 0：教學簡報 ==================== -->
+    <!-- ==================== 分頁 0：教學簡報（方案 1 整合） ==================== -->
     <div id="view-slides-wrapper" class="flex flex-col gap-3">
       <!-- 頂部簡報工具列 -->
       <div class="bg-[#131c2e] p-3 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3">
@@ -265,12 +259,12 @@
             下一頁 ➡️
           </button>
           <span id="slide-sync-badge" class="text-xs px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-300 border border-sky-500/30 font-semibold">
-            🔒 已跟隨老師同步（第 1 頁）
+            📡 學生端已同步跟隨老師頁碼
           </span>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-          <label id="btn-upload-pdf-label" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer transition">
+          <label class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-bold cursor-pointer transition">
             📂 載入其他 PDF
             <input type="file" id="pdf-file-input" accept="application/pdf" class="hidden" onchange="handleCustomPdfUpload(event)">
           </label>
@@ -288,33 +282,28 @@
         <!-- 內建 17 頁互動教學簡報內容 -->
         <div id="builtin-slide-content" class="flex-1 flex flex-col justify-center"></div>
 
-        <!-- 若老師自行匯入其他 PDF 時使用的 Canvas / 學生同步影像 -->
-        <div id="custom-pdf-canvas-wrap" class="hidden flex-1 flex flex-col items-center justify-center overflow-auto gap-2">
+        <!-- 若老師自行匯入其他 PDF 時使用的 Canvas 畫布 -->
+        <div id="custom-pdf-canvas-wrap" class="hidden flex-1 flex items-center justify-center overflow-auto">
           <canvas id="custom-pdf-canvas" class="max-h-[520px] w-auto rounded-lg shadow-xl border border-slate-700"></canvas>
-          <img id="synced-pdf-slide-img" alt="老師同步投影片" class="hidden max-h-[520px] w-auto rounded-lg shadow-xl border border-slate-700" />
-          <div id="synced-pdf-waiting" class="hidden text-sm text-amber-300 font-semibold py-10">📡 正在接收老師端 PDF 簡報畫面...</div>
         </div>
 
         <!-- 簡報底部導覽資訊 -->
         <div class="pt-4 mt-4 border-t border-slate-800/80 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <span>香港四邑商工總會新會商會學校・六年級數學（6A）單元七：容量與體積</span>
-          <span id="slide-footer-hint">🔒 目前由老師同步控制簡報進度</span>
+          <span>⌨️ 提示：按鍵盤 ← / → 方向鍵可快速翻頁</span>
         </div>
       </div>
 
       <!-- 底部投影片縮圖快速跳頁列 -->
       <div class="bg-[#131c2e] p-3 rounded-xl border border-slate-800">
-        <div class="flex items-center justify-between mb-2">
-          <span class="text-xs font-bold text-slate-400">📑 投影片快速跳頁（點擊縮圖直接切換）</span>
-          <span id="thumb-lock-hint" class="text-[11px] text-rose-300 font-semibold">🔒 老師已鎖定自行翻頁</span>
-        </div>
+        <div class="text-xs font-bold text-slate-400 mb-2">📑 投影片快速跳頁（點擊縮圖直接切換）</div>
         <div id="slide-thumbnails" class="thumb-scroll flex gap-2 overflow-x-auto pb-1.5"></div>
       </div>
     </div>
 
     <!-- ==================== 分頁 1 & 2 共用主版面 ==================== -->
     <div id="student-readonly-banner" class="hidden bg-rose-950/50 border border-rose-500/50 text-rose-200 px-4 py-2.5 rounded-xl text-xs md:text-sm flex flex-wrap items-center justify-between gap-2">
-      <span>🔒 <b>學生版唯讀鎖定中：</b>老師已鎖定學生端操作，目前只可觀看畫面，無法拉動任何拉桿、切換例題或更改設定；請等待老師開放操作。</span>
+      <span>🔒 <b>學生版唯讀鎖定中：</b>老師已鎖定學生端操作，目前只可觀看畫面，無法拉動任何拉桿或更改設定；請等待老師開放操作。</span>
       <span class="text-[11px] px-2 py-0.5 rounded bg-rose-900/70 border border-rose-400/40 font-semibold">唯讀模式</span>
     </div>
     <div id="view-3d-wrapper" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-5">
@@ -331,7 +320,7 @@
             <!-- 剝離外層木板拉桿控制區 -->
             <div class="flex items-center gap-2 bg-amber-500/15 border border-amber-500/40 px-3 py-1 rounded-lg">
               <span class="text-xs font-bold text-amber-300 whitespace-nowrap">💥 剝離木板</span>
-              <input type="range" id="in-peel" min="0" max="100" value="0" class="w-24 md:w-28 amber-slider cursor-pointer" oninput="onStudentSliderInput()">
+              <input type="range" id="in-peel" min="0" max="100" value="0" class="w-24 md:w-28 amber-slider cursor-pointer" oninput="updateModel()">
               <span id="val-peel" class="text-xs font-mono font-bold text-amber-300 w-9 text-right">0%</span>
             </div>
 
@@ -385,9 +374,8 @@
         
         <!-- 課堂預設情境一鍵載入 -->
         <div class="bg-[#131c2e] p-3.5 rounded-xl border border-slate-800">
-          <div class="text-xs font-bold text-slate-300 mb-2 flex items-center justify-between gap-1.5">
+          <div class="text-xs font-bold text-slate-300 mb-2 flex items-center gap-1.5">
             <span>📚 課堂預設情境一鍵載入</span>
-            <span id="presets-lock-summary" class="text-[11px] text-amber-300"></span>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button id="preset-btn-1" onclick="loadPreset(1)" class="text-left p-2 rounded-lg bg-[#192338] hover:bg-slate-800 border border-slate-700/80 transition">
@@ -435,19 +423,19 @@
           <div class="space-y-2 text-xs">
             <div>
               <div class="flex justify-between mb-0.5"><span class="text-slate-300">外部長度 (cm)</span><span id="val-L" class="font-bold text-sky-400">22 cm</span></div>
-              <input type="range" id="in-L" min="8" max="40" value="22" class="w-full" oninput="onStudentSliderInput()">
+              <input type="range" id="in-L" min="8" max="40" value="22" class="w-full" oninput="updateModel()">
             </div>
             <div>
               <div class="flex justify-between mb-0.5"><span class="text-slate-300">外部闊度 (cm)</span><span id="val-W" class="font-bold text-sky-400">12 cm</span></div>
-              <input type="range" id="in-W" min="6" max="30" value="12" class="w-full" oninput="onStudentSliderInput()">
+              <input type="range" id="in-W" min="6" max="30" value="12" class="w-full" oninput="updateModel()">
             </div>
             <div>
               <div class="flex justify-between mb-0.5"><span class="text-slate-300">外部高度 (cm)</span><span id="val-H" class="font-bold text-sky-400">11 cm</span></div>
-              <input type="range" id="in-H" min="6" max="30" value="11" class="w-full" oninput="onStudentSliderInput()">
+              <input type="range" id="in-H" min="6" max="30" value="11" class="w-full" oninput="updateModel()">
             </div>
             <div>
               <div class="flex justify-between mb-0.5"><span class="text-slate-300">木板 / 容器壁厚度 (cm)</span><span id="val-T" class="font-bold text-amber-400">1 cm</span></div>
-              <input type="range" id="in-T" min="0" max="4" step="0.5" value="1" class="w-full" oninput="onStudentSliderInput()">
+              <input type="range" id="in-T" min="0" max="4" step="0.5" value="1" class="w-full" oninput="updateModel()">
             </div>
           </div>
         </div>
@@ -472,15 +460,15 @@
             <div class="grid grid-cols-3 gap-2 text-xs bg-slate-950 p-2 rounded-lg border border-slate-800">
               <div>
                 <label class="text-slate-400 block mb-0.5 text-[11px]">小盒長 (cm)</label>
-                <input type="number" id="pack-SL" value="4" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="onStudentPackDimChange()">
+                <input type="number" id="pack-SL" value="4" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
               </div>
               <div>
                 <label class="text-slate-400 block mb-0.5 text-[11px]">小盒闊 (cm)</label>
-                <input type="number" id="pack-SW" value="3" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="onStudentPackDimChange()">
+                <input type="number" id="pack-SW" value="3" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
               </div>
               <div>
                 <label class="text-slate-400 block mb-0.5 text-[11px]">小盒高 (cm)</label>
-                <input type="number" id="pack-SH" value="2" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="onStudentPackDimChange()">
+                <input type="number" id="pack-SH" value="2" min="1" max="20" class="w-full bg-slate-900 border border-slate-700 rounded px-2 py-1 text-white font-bold" onchange="resetPackProgress(); updateModel()">
               </div>
             </div>
 
@@ -489,7 +477,7 @@
                 <span class="text-sky-300 font-bold">逐個裝入動畫演示進度</span>
                 <span id="val-pack-progress" class="font-bold text-emerald-400 font-mono">100%</span>
               </div>
-              <input type="range" id="in-pack-progress" min="0" max="100" value="100" class="w-full emerald-slider cursor-pointer" oninput="onStudentPackProgressInput()">
+              <input type="range" id="in-pack-progress" min="0" max="100" value="100" class="w-full emerald-slider cursor-pointer" oninput="stopPackAnimation(); updateModel()">
             </div>
           </div>
 
@@ -729,7 +717,7 @@
           </div>
         </div>
 
-        <button id="btn-submit-student-answer" onclick="submitStudentAnswer()" class="mt-6 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-lg shadow-lg transition">
+        <button onclick="submitStudentAnswer()" class="mt-6 w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-lg shadow-lg transition">
           🚀 提交作答至老師電腦
         </button>
         <div id="stu-feedback" class="hidden mt-4 p-4 rounded-xl text-sm"></div>
@@ -787,7 +775,7 @@
 
   <script>
     // =========================================================================
-    // 0. 內建《小六數學：容量與體積》17 頁教學簡報資料
+    // 0. 內建《小六數學：容量與體積》17 頁教學簡報資料（與附件 PDF 100% 對應）
     // =========================================================================
     const BUILTIN_SLIDES = [
       {
@@ -805,10 +793,10 @@
               有厚度無蓋容器・小長方體裝載大挑戰
             </p>
             <div class="pt-4 flex flex-wrap justify-center gap-3">
-              <button data-slide-nav="true" onclick="nextSlide()" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base shadow-lg transition">
+              <button onclick="nextSlide()" class="px-6 py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base shadow-lg transition">
                 開始課堂簡報 ➡️
               </button>
-              <button data-slide-tab="1" onclick="switchTab(1)" class="px-6 py-3 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-400/50 font-bold text-base transition">
+              <button onclick="switchTab(1)" class="px-6 py-3 rounded-xl bg-sky-600/30 hover:bg-sky-600/50 text-sky-200 border border-sky-400/50 font-bold text-base transition">
                 🧊 直接進入 3D 實驗室
               </button>
             </div>
@@ -883,7 +871,7 @@
             <h2 class="text-3xl md:text-4xl font-extrabold text-white">3D 剝離木板觀察：有厚度的「無蓋」容器</h2>
             <p class="text-base md:text-lg text-slate-300">透過 3D 剝離外層木板，觀察左、右、前、後及底部木板如何影響內部空間。</p>
             <div class="pt-2">
-              <button data-slide-preset="1" onclick="openSlidePreset(1, true)" class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base shadow-xl transition">
+              <button onclick="openSlidePreset(1, true)" class="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-base shadow-xl transition">
                 💥 立即開啟 3D 剝離木板互動模型
               </button>
             </div>
@@ -929,7 +917,7 @@
                 <div>• <span class="text-sky-300 font-bold">木板厚度：</span>1 cm（無蓋）</div>
                 <div class="pt-2 text-emerald-300 font-extrabold">問：這個無蓋木盒的容量是多少？</div>
               </div>
-              <button data-slide-preset="1" onclick="openSlidePreset(1, false)" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow transition">
+              <button onclick="openSlidePreset(1, false)" class="px-5 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow transition">
                 🧊 在 3D 實驗室檢視例題 1
               </button>
             </div>
@@ -966,7 +954,7 @@
             </div>
             <div class="bg-slate-950/90 border border-emerald-500/30 rounded-2xl p-5 flex flex-col items-center space-y-3">
               <div class="text-sm font-bold text-teal-300">內部容量空間：20 cm × 10 cm × 10 cm</div>
-              <button data-slide-preset="1" onclick="openSlidePreset(1, false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">
+              <button onclick="openSlidePreset(1, false)" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">
                 🧊 開啟 3D 核對「內長 / 外長」標註
               </button>
             </div>
@@ -995,7 +983,7 @@
             <h2 class="text-3xl md:text-4xl font-extrabold text-white">3D 逐個裝入模擬：裝載小長方體大挑戰</h2>
             <p class="text-base md:text-lg text-slate-300">觀察小長方體在容器內分層排列的過程，以及邊長除不盡時會發生什麼事。</p>
             <div class="pt-2">
-              <button data-slide-preset="2" onclick="openSlidePreset(2, false)" class="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-xl transition">
+              <button onclick="openSlidePreset(2, false)" class="px-6 py-3.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-base shadow-xl transition">
                 🧱 立即開啟 3D 裝載小長方體模擬
               </button>
             </div>
@@ -1013,7 +1001,7 @@
               <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 text-xl font-mono font-bold text-amber-300">
                 2560 ÷ 16 = ？
               </div>
-              <button data-slide-preset="2" onclick="openSlidePreset(2, false)" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition">
+              <button onclick="openSlidePreset(2, false)" class="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-sm transition">
                 🧊 開啟 3D 例題 2 演示
               </button>
             </div>
@@ -1087,7 +1075,7 @@
           <div class="max-w-4xl mx-auto w-full space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <h2 class="text-xl md:text-2xl font-extrabold text-white">箱內 10 × 7 × 6 cm 裝 3 × 2 × 2 cm 小盒多少個？</h2>
-              <button data-slide-preset="3" onclick="openSlidePreset(3, false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+              <button onclick="openSlidePreset(3, false)" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
                 🔄 在 3D 實驗室旋轉比較兩種擺法
               </button>
             </div>
@@ -1175,7 +1163,7 @@
               <div class="flex items-center gap-3 text-amber-300"><span>▶</span><span>用心規劃禮物盒空間，珍惜資源</span></div>
             </div>
             <div class="text-center pt-2">
-              <button data-slide-tab="3" onclick="switchTab(3)" class="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-base shadow-lg transition">
+              <button onclick="switchTab(3)" class="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-extrabold text-base shadow-lg transition">
                 📝 進入「3. 即時檢測與 AI 診斷」
               </button>
             </div>
@@ -1184,18 +1172,17 @@
       }
     ];
 
-    let currentSlideIndex = 0;
+    let currentSlideIndex = 0; // 0-based index for BUILTIN_SLIDES or customPdfDoc
+    let slideFollowTeacher = true;
     let customPdfDoc = null;
     let customPdfTotalPages = 0;
-    let syncedCustomSlideImg = null;
-    let syncedCustomSlidePage = -1;
 
     if (window.pdfjsLib) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
     }
 
     // =========================================================================
-    // 1. Ably 雲端 + 同瀏覽器多分頁即時同步設定
+    // 1. Ably PubSub Device 跨平板即時同步設定（相容 MAU 計費方案）
     // =========================================================================
     const ABLY_API_KEY = "nEekfQ.j1CLDA:9QCygayblz0lieHFGkeVZ0VoUPMcRdVF2olyJ6PVhdY";
     const currentRoom = "6A";
@@ -1209,7 +1196,6 @@
     let activeQuizTopic = "open"; // 'open' | 'pack'
     let selectedOp = null;
     let activePreset = 1;
-    let toastTimer = null;
 
     const slotState = {
       open_q3_op1: "",
@@ -1233,97 +1219,100 @@
       3: { title: "分頁 3：即時檢測與 AI 診斷", sub: "課堂即時測驗作答與教師診斷報告" }
     };
 
-    // 輕量控制狀態物件（絕不放大型影像，確保 Ably 同步訊息永遠小於 1KB）
     let roomControlState = {
       studentCanOperate: false,
       slideFollowTeacher: true,
       currentSlide: 0,
-      customPdfTotalPages: 0,
       unlockedPresets: { 1: true, 2: false, 3: false, 4: false },
-      unlockedTabs: { 1: true, 2: false, 3: false },
-      updatedAt: 0
+      unlockedTabs: { 1: true, 2: false, 3: false }
     };
 
     let localSubmissions = [];
     let ablyRealtime = null;
-    let ablyCtrlChannel = null;
-    let ablyDataChannel = null;
-    let isAblyConnected = false;
+    let ablyChannel = null;
+    let ablyConnectedFlag = false;
+    let hasReceivedTeacherState = false;
     let teacherHeartbeatTimer = null;
-    let latestTeacherPdfFrame = null; // { pageIndex, totalPages, dataUrl }
+    let localBroadcastChannel = null;
     const clientId = "client_" + Math.random().toString(36).slice(2, 10);
 
-    // 同瀏覽器跨分頁即時通訊（方便老師單機雙視窗測試）
-    const localBroadcast = (typeof BroadcastChannel !== "undefined")
-      ? new BroadcastChannel("math6m2_sync_" + currentRoom)
-      : null;
-
-    if (localBroadcast) {
-      localBroadcast.onmessage = (ev) => {
-        const msg = ev.data;
-        if (!msg || msg.sender === clientId) return;
-        if (msg.type === "state_sync" && msg.state) {
-          applyRemoteControlState(msg.state);
-        } else if (msg.type === "pdf_slide_frame" && msg.frame) {
-          applyRemotePdfFrame(msg.frame);
-        } else if (msg.type === "student_submit" && msg.submission) {
-          upsertSubmission(msg.submission, false);
-        } else if (msg.type === "clear_room") {
-          localSubmissions = [];
-          savePersistedLocalData();
-          renderTeacherReport();
-        } else if (msg.type === "request_state") {
-          if (appMode === "teacher" && isTeacherUnlocked) {
-            broadcastTeacherState();
-            if (latestTeacherPdfFrame) broadcastTeacherPdfFrame(latestTeacherPdfFrame);
+    try {
+      if (typeof BroadcastChannel !== "undefined") {
+        localBroadcastChannel = new BroadcastChannel("math-6m2-bc-" + currentRoom);
+        localBroadcastChannel.onmessage = (ev) => {
+          if (!ev.data || !ev.data.event) return;
+          const { event, data } = ev.data;
+          if (event === "state_sync") handleIncomingStateSync(data);
+          else if (event === "request_state") handleIncomingRequestState(data);
+          else if (event === "student_submit" && data && data.submission) upsertSubmission(data.submission, false);
+          else if (event === "clear_room" && data && data.sender !== clientId) {
+            localSubmissions = [];
+            savePersistedLocalData();
+            renderTeacherReport();
           }
+        };
+      }
+    } catch (e) {}
+
+    function isAblyConnected() {
+      if (!ablyChannel || !ablyRealtime) return false;
+      const rawState = ablyRealtime.connection && ablyRealtime.connection.state;
+      const stateStr = typeof rawState === "string" ? rawState.toLowerCase() : "";
+      return ablyConnectedFlag || stateStr === "connected";
+    }
+
+    function safeAblyPublish(eventName, payload) {
+      if (localBroadcastChannel) {
+        try {
+          localBroadcastChannel.postMessage({ event: eventName, data: payload });
+        } catch (e) {}
+      }
+      if (!ablyChannel || !ablyRealtime) return;
+      try {
+        const res = ablyChannel.publish(eventName, payload);
+        if (res && typeof res.catch === "function") {
+          res.catch((err) => console.warn("Ably publish warning:", eventName, err));
         }
-      };
+      } catch (err) {
+        console.warn("Ably publish error:", eventName, err);
+      }
     }
 
-    function showToastBanner(msg) {
-      const banner = document.getElementById("global-toast-banner");
-      const textEl = document.getElementById("global-toast-text");
-      if (!banner || !textEl) return;
-      textEl.innerText = msg;
-      banner.classList.remove("hidden");
-      if (toastTimer) clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => {
-        banner.classList.add("hidden");
-      }, 3600);
+    function startTeacherHeartbeat() {
+      stopTeacherHeartbeat();
+      teacherHeartbeatTimer = setInterval(() => {
+        if (appMode === "teacher" && isTeacherUnlocked) {
+          roomControlState.currentSlide = currentSlideIndex;
+          safeAblyPublish("state_sync", {
+            sender: clientId,
+            state: roomControlState,
+            ts: Date.now()
+          });
+        }
+      }, 3500);
     }
 
-    function hideToastBanner() {
-      const banner = document.getElementById("global-toast-banner");
-      if (banner) banner.classList.add("hidden");
+    function stopTeacherHeartbeat() {
+      if (teacherHeartbeatTimer) {
+        clearInterval(teacherHeartbeatTimer);
+        teacherHeartbeatTimer = null;
+      }
     }
 
-    function normalizeRemoteState(s) {
-      if (!s || typeof s !== "object") return;
-      roomControlState.studentCanOperate = !!s.studentCanOperate;
-      roomControlState.slideFollowTeacher = s.slideFollowTeacher !== undefined ? !!s.slideFollowTeacher : true;
-      roomControlState.customPdfTotalPages = Number(s.customPdfTotalPages) || 0;
-      if (typeof s.currentSlide === "number") {
-        roomControlState.currentSlide = s.currentSlide;
-      }
-      if (s.unlockedPresets) {
-        roomControlState.unlockedPresets = {
-          1: !!s.unlockedPresets[1],
-          2: !!s.unlockedPresets[2],
-          3: !!s.unlockedPresets[3],
-          4: !!s.unlockedPresets[4]
-        };
-      }
-      if (s.unlockedTabs) {
-        roomControlState.unlockedTabs = {
-          1: s.unlockedTabs[1] !== undefined ? !!s.unlockedTabs[1] : true,
-          2: !!s.unlockedTabs[2],
-          3: !!s.unlockedTabs[3]
-        };
-      }
-      if (typeof s.updatedAt === "number") {
-        roomControlState.updatedAt = s.updatedAt;
-      }
+    function requestTeacherStateWithRetry() {
+      if (appMode === "teacher" && isTeacherUnlocked) return;
+      hasReceivedTeacherState = false;
+      safeAblyPublish("request_state", { sender: clientId, ts: Date.now() });
+      setTimeout(() => {
+        if (!hasReceivedTeacherState && !(appMode === "teacher" && isTeacherUnlocked)) {
+          safeAblyPublish("request_state", { sender: clientId, ts: Date.now() });
+        }
+      }, 1200);
+      setTimeout(() => {
+        if (!hasReceivedTeacherState && !(appMode === "teacher" && isTeacherUnlocked)) {
+          safeAblyPublish("request_state", { sender: clientId, ts: Date.now() });
+        }
+      }, 3000);
     }
 
     function loadPersistedLocalData() {
@@ -1331,8 +1320,27 @@
         const savedState = localStorage.getItem(STORAGE_KEY_STATE);
         if (savedState) {
           const parsed = JSON.parse(savedState);
-          normalizeRemoteState(parsed);
-          currentSlideIndex = roomControlState.currentSlide || 0;
+          roomControlState.studentCanOperate = !!parsed.studentCanOperate;
+          roomControlState.slideFollowTeacher = parsed.slideFollowTeacher !== undefined ? !!parsed.slideFollowTeacher : true;
+          if (typeof parsed.currentSlide === "number") {
+            roomControlState.currentSlide = parsed.currentSlide;
+            currentSlideIndex = parsed.currentSlide;
+          }
+          if (parsed.unlockedPresets) {
+            roomControlState.unlockedPresets = {
+              1: !!parsed.unlockedPresets[1],
+              2: !!parsed.unlockedPresets[2],
+              3: !!parsed.unlockedPresets[3],
+              4: !!parsed.unlockedPresets[4]
+            };
+          }
+          if (parsed.unlockedTabs) {
+            roomControlState.unlockedTabs = {
+              1: parsed.unlockedTabs[1] !== undefined ? !!parsed.unlockedTabs[1] : true,
+              2: !!parsed.unlockedTabs[2],
+              3: !!parsed.unlockedTabs[3]
+            };
+          }
         }
       } catch (e) {
         console.warn("讀取本機權限狀態失敗：", e);
@@ -1358,27 +1366,6 @@
       }
     }
 
-    // 同瀏覽器跨分頁 storage 備援監聽
-    window.addEventListener("storage", (e) => {
-      if (e.key === STORAGE_KEY_STATE && e.newValue) {
-        try {
-          applyRemoteControlState(JSON.parse(e.newValue));
-        } catch (err) {
-          console.warn("同步本機狀態錯誤：", err);
-        }
-      } else if (e.key === STORAGE_KEY_SUBS && e.newValue) {
-        try {
-          const arr = JSON.parse(e.newValue);
-          if (Array.isArray(arr)) {
-            localSubmissions = arr;
-            if (isTeacherUnlocked) renderTeacherReport();
-          }
-        } catch (err) {
-          console.warn("同步本機作答紀錄錯誤：", err);
-        }
-      }
-    });
-
     function setConnectionBadge(text, mode) {
       const badge = document.getElementById("conn-badge");
       if (!badge) return;
@@ -1394,195 +1381,180 @@
       }
     }
 
-    function createAblyClientInstance() {
-      if (window.Ably && typeof window.Ably.Realtime === "function") {
-        return new window.Ably.Realtime({
-          key: ABLY_API_KEY,
-          clientId: clientId
-        });
-      }
+    function getAblyDeviceFactory() {
       if (window.AblyPubSub) {
         if (typeof window.AblyPubSub.createClient === "function") {
-          return window.AblyPubSub.createClient({ key: ABLY_API_KEY, clientId: clientId });
+          return window.AblyPubSub.createClient;
         }
         if (window.AblyPubSub.default && typeof window.AblyPubSub.default.createClient === "function") {
-          return window.AblyPubSub.default.createClient({ key: ABLY_API_KEY, clientId: clientId });
+          return window.AblyPubSub.default.createClient;
         }
       }
       if (window.Ably && typeof window.Ably.createClient === "function") {
-        return window.Ably.createClient({ key: ABLY_API_KEY, clientId: clientId });
+        return window.Ably.createClient;
       }
       return null;
     }
 
-    function safeGetChannel(name, options) {
-      try {
-        return options ? ablyRealtime.channels.get(name, options) : ablyRealtime.channels.get(name);
-      } catch (e) {
-        return ablyRealtime.channels.get(name);
-      }
-    }
-
-    function broadcastTeacherState() {
-      const payload = {
-        sender: clientId,
-        state: roomControlState,
-        ts: Date.now()
-      };
-      if (localBroadcast) {
-        try {
-          localBroadcast.postMessage({ type: "state_sync", ...payload });
-        } catch (e) {}
-      }
-      if (ablyCtrlChannel) {
-        try {
-          ablyCtrlChannel.publish("state_sync", payload);
-        } catch (err) {
-          console.warn("發布 Ably 狀態失敗：", err);
-        }
-      }
-    }
-
-    function broadcastTeacherPdfFrame(frame) {
-      const payload = {
-        sender: clientId,
-        frame: frame,
-        ts: Date.now()
-      };
-      if (localBroadcast) {
-        try {
-          localBroadcast.postMessage({ type: "pdf_slide_frame", ...payload });
-        } catch (e) {}
-      }
-      if (ablyDataChannel) {
-        try {
-          ablyDataChannel.publish("pdf_slide_frame", payload);
-        } catch (err) {
-          console.warn("發布 Ably PDF 投影片畫面失敗：", err);
-        }
-      }
-    }
-
-    function applyRemoteControlState(remoteState) {
-      // 若本機正在老師版操作，不覆寫老師端控制狀態
+    function handleIncomingStateSync(msgData) {
+      if (!msgData || !msgData.state) return;
+      if (msgData.sender === clientId) return;
       if (appMode === "teacher" && isTeacherUnlocked) return;
-      normalizeRemoteState(remoteState);
-      if (roomControlState.customPdfTotalPages === 0) {
-        syncedCustomSlideImg = null;
-        syncedCustomSlidePage = -1;
+
+      hasReceivedTeacherState = true;
+      const s = msgData.state;
+      const prevPreset = activePreset;
+
+      roomControlState.studentCanOperate = !!s.studentCanOperate;
+      roomControlState.slideFollowTeacher = s.slideFollowTeacher !== undefined ? !!s.slideFollowTeacher : true;
+
+      if (s.unlockedPresets) {
+        roomControlState.unlockedPresets = {
+          1: !!s.unlockedPresets[1],
+          2: !!s.unlockedPresets[2],
+          3: !!s.unlockedPresets[3],
+          4: !!s.unlockedPresets[4]
+        };
       }
+      if (s.unlockedTabs) {
+        roomControlState.unlockedTabs = {
+          1: s.unlockedTabs[1] !== undefined ? !!s.unlockedTabs[1] : true,
+          2: !!s.unlockedTabs[2],
+          3: !!s.unlockedTabs[3]
+        };
+      }
+
+      // 若老師剛將學生目前檢視的例題鎖定，立即解除該例題狀態
+      if (prevPreset && !roomControlState.unlockedPresets[prevPreset]) {
+        activePreset = roomControlState.unlockedPresets[1] ? 1 : 0;
+        if (currentTab === 2 && roomControlState.unlockedTabs[2]) {
+          applyTabDefaultSettings(2);
+          updateModel();
+        } else if (currentTab === 1 && prevPreset === 1) {
+          document.getElementById('in-L').value = 20;
+          document.getElementById('in-W').value = 10;
+          document.getElementById('in-H').value = 10;
+          document.getElementById('in-T').value = 1;
+          document.getElementById('in-peel').value = 0;
+          updateModel();
+        }
+      }
+
+      if (typeof s.currentSlide === "number") {
+        roomControlState.currentSlide = s.currentSlide;
+        if (roomControlState.slideFollowTeacher) {
+          renderSlide(roomControlState.currentSlide, false);
+        }
+      }
+
       savePersistedLocalData();
-      if (roomControlState.slideFollowTeacher) {
-        renderSlide(roomControlState.currentSlide, false);
-      } else if (currentTab === 0) {
-        renderSlide(currentSlideIndex, false);
-      }
       applyControlStateToUI();
     }
 
-    function applyRemotePdfFrame(frame) {
-      if (appMode === "teacher" && isTeacherUnlocked) return;
-      if (!frame || !frame.dataUrl) return;
-      syncedCustomSlideImg = frame.dataUrl;
-      syncedCustomSlidePage = typeof frame.pageIndex === "number" ? frame.pageIndex : roomControlState.currentSlide;
-      if (frame.totalPages) {
-        roomControlState.customPdfTotalPages = Number(frame.totalPages) || 0;
+    function handleIncomingRequestState(msgData) {
+      if (!msgData || msgData.sender === clientId) return;
+      if (appMode === "teacher" && isTeacherUnlocked) {
+        roomControlState.currentSlide = currentSlideIndex;
+        safeAblyPublish("state_sync", {
+          sender: clientId,
+          state: roomControlState,
+          ts: Date.now()
+        });
       }
-      if (currentTab === 0) {
-        renderSlide(roomControlState.slideFollowTeacher ? syncedCustomSlidePage : currentSlideIndex, false);
-      }
-    }
-
-    function startTeacherHeartbeat() {
-      if (teacherHeartbeatTimer) clearInterval(teacherHeartbeatTimer);
-      teacherHeartbeatTimer = setInterval(() => {
-        if (appMode === "teacher" && isTeacherUnlocked) {
-          broadcastTeacherState();
-        }
-      }, 4000);
     }
 
     function initAblySync() {
-      if (ablyRealtime) return;
-      if (!ABLY_API_KEY) {
-        setConnectionBadge("本機模式（未填 Ably Key）", "neutral");
+      const createClient = getAblyDeviceFactory();
+      if (!ABLY_API_KEY || !createClient) {
+        setConnectionBadge("本機模式（未填 Ably Key 或 SDK 未載入）", "neutral");
         return;
       }
 
-      const client = createAblyClientInstance();
-      if (!client) {
-        setConnectionBadge("本機模式（Ably SDK 載入中）", "warning");
+      if (ablyRealtime) {
         return;
       }
 
       try {
-        ablyRealtime = client;
-
-        ablyRealtime.connection.on("connected", () => {
-          isAblyConnected = true;
-          setConnectionBadge("⚡ Ably 雲端已連線", "connected");
-          if (appMode === "teacher" && isTeacherUnlocked) {
-            broadcastTeacherState();
-            if (latestTeacherPdfFrame) broadcastTeacherPdfFrame(latestTeacherPdfFrame);
-          } else if (ablyDataChannel) {
-            ablyDataChannel.publish("request_state", { sender: clientId, ts: Date.now() });
-          }
+        ablyRealtime = createClient({
+          key: ABLY_API_KEY,
+          clientId: clientId
         });
 
-        ablyRealtime.connection.on("disconnected", () => {
-          isAblyConnected = false;
-          setConnectionBadge("⚠️ Ably 連線中斷（重連中）", "warning");
+        ablyChannel = ablyRealtime.channels.get("math-6m2-room-" + currentRoom);
+
+        ablyChannel.subscribe("state_sync", (msg) => {
+          handleIncomingStateSync(msg.data);
         });
 
-        ablyRealtime.connection.on("failed", () => {
-          isAblyConnected = false;
-          setConnectionBadge("🚫 Ably 連線失敗（檢查 Key）", "error");
+        ablyChannel.subscribe("request_state", (msg) => {
+          handleIncomingRequestState(msg.data);
         });
 
-        // 獨立控制頻道（附帶 rewind=1，確保學生一開啟網頁就立刻收到老師最新鎖定狀態）
-        ablyCtrlChannel = safeGetChannel("math-6m2-ctrl-" + currentRoom, { params: { rewind: "1" } });
-        ablyDataChannel = safeGetChannel("math-6m2-data-" + currentRoom);
-
-        if (typeof ablyCtrlChannel.attach === "function") ablyCtrlChannel.attach();
-        if (typeof ablyDataChannel.attach === "function") ablyDataChannel.attach();
-
-        ablyCtrlChannel.subscribe("state_sync", (msg) => {
-          if (!msg || !msg.data || !msg.data.state) return;
-          if (msg.data.sender === clientId) return;
-          applyRemoteControlState(msg.data.state);
-        });
-
-        ablyDataChannel.subscribe("pdf_slide_frame", (msg) => {
-          if (!msg || !msg.data || !msg.data.frame) return;
-          if (msg.data.sender === clientId) return;
-          applyRemotePdfFrame(msg.data.frame);
-        });
-
-        ablyDataChannel.subscribe("request_state", (msg) => {
-          if (!msg || !msg.data || msg.data.sender === clientId) return;
-          if (appMode === "teacher" && isTeacherUnlocked) {
-            broadcastTeacherState();
-            if (latestTeacherPdfFrame) broadcastTeacherPdfFrame(latestTeacherPdfFrame);
-          }
-        });
-
-        ablyDataChannel.subscribe("student_submit", (msg) => {
-          if (!msg || !msg.data || !msg.data.submission) return;
+        ablyChannel.subscribe("student_submit", (msg) => {
+          if (!msg.data || !msg.data.submission) return;
           upsertSubmission(msg.data.submission, false);
         });
 
-        ablyDataChannel.subscribe("clear_room", (msg) => {
-          if (!msg || !msg.data || msg.data.sender === clientId) return;
+        ablyChannel.subscribe("clear_room", (msg) => {
+          if (!msg.data || msg.data.sender === clientId) return;
           localSubmissions = [];
           savePersistedLocalData();
           renderTeacherReport();
         });
 
-        ablyDataChannel.publish("request_state", { sender: clientId, ts: Date.now() });
-        if (localBroadcast) {
-          localBroadcast.postMessage({ type: "request_state", sender: clientId });
-        }
-        startTeacherHeartbeat();
+        ablyRealtime.connection.on("connected", () => {
+          ablyConnectedFlag = true;
+          setConnectionBadge("⚡ Ably 雲端已連線", "connected");
+          try {
+            if (typeof ablyChannel.attach === "function") {
+              const attachRes = ablyChannel.attach();
+              if (attachRes && typeof attachRes.then === "function") {
+                attachRes.then(() => {
+                  if (appMode === "teacher" && isTeacherUnlocked) {
+                    publishControlState();
+                  } else {
+                    requestTeacherStateWithRetry();
+                  }
+                }).catch(() => {});
+              }
+            }
+          } catch (e) {}
+
+          if (appMode === "teacher" && isTeacherUnlocked) {
+            publishControlState();
+          } else {
+            requestTeacherStateWithRetry();
+          }
+        });
+
+        ablyRealtime.connection.on("disconnected", () => {
+          ablyConnectedFlag = false;
+          setConnectionBadge("⚠️ Ably 連線中斷", "warning");
+        });
+
+        ablyRealtime.connection.on("suspended", () => {
+          ablyConnectedFlag = false;
+          setConnectionBadge("⚠️ Ably 連線暫停", "warning");
+        });
+
+        ablyRealtime.connection.on("closed", () => {
+          ablyConnectedFlag = false;
+          setConnectionBadge("本機模式（Ably 已關閉）", "neutral");
+        });
+
+        ablyRealtime.connection.on("failed", () => {
+          ablyConnectedFlag = false;
+          setConnectionBadge("🚫 Ably 連線失敗（檢查 Key）", "error");
+        });
+
+        try {
+          if (typeof ablyChannel.attach === "function") {
+            const initAttach = ablyChannel.attach();
+            if (initAttach && typeof initAttach.catch === "function") {
+              initAttach.catch(() => {});
+            }
+          }
+        } catch (e) {}
       } catch (err) {
         console.error("初始化 Ably 失敗：", err);
         setConnectionBadge("🚫 Ably 初始化錯誤", "error");
@@ -1590,28 +1562,35 @@
     }
 
     function publishControlState() {
-      roomControlState.updatedAt = Date.now();
+      roomControlState.currentSlide = currentSlideIndex;
       savePersistedLocalData();
       applyControlStateToUI();
-      broadcastTeacherState();
+      safeAblyPublish("state_sync", {
+        sender: clientId,
+        state: roomControlState,
+        ts: Date.now()
+      });
     }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        if (appMode === "teacher" && isTeacherUnlocked) {
+          publishControlState();
+        } else {
+          requestTeacherStateWithRetry();
+        }
+      }
+    });
 
     // =========================================================================
     // 2. 教學簡報（分頁 0）控制與渲染邏輯
     // =========================================================================
-    function isStudentViewingSyncedCustomPdf() {
-      return (!customPdfDoc && appMode !== "teacher" && roomControlState.customPdfTotalPages > 0);
-    }
-
     function getTotalSlides() {
-      if (customPdfDoc) return customPdfTotalPages;
-      if (isStudentViewingSyncedCustomPdf()) return roomControlState.customPdfTotalPages;
-      return BUILTIN_SLIDES.length;
+      return customPdfDoc ? customPdfTotalPages : BUILTIN_SLIDES.length;
     }
 
     function canStudentFlipSlides() {
       if (appMode === "teacher" && isTeacherUnlocked) return true;
-      if (isStudentViewingSyncedCustomPdf()) return false;
       return !roomControlState.slideFollowTeacher;
     }
 
@@ -1626,19 +1605,16 @@
       const wrap = document.getElementById("slide-thumbnails");
       if (!wrap) return;
       const total = getTotalSlides();
-      const canFlip = canStudentFlipSlides();
-      const useCustomTitles = !!(customPdfDoc || isStudentViewingSyncedCustomPdf());
-
       let html = "";
       for (let i = 0; i < total; i++) {
-        const title = useCustomTitles ? `簡報第 ${i + 1} 頁` : BUILTIN_SLIDES[i].title;
+        const title = customPdfDoc ? `第 ${i + 1} 頁` : BUILTIN_SLIDES[i].title;
         const active = (i === currentSlideIndex);
         html += `
-          <button type="button" ${canFlip ? "" : "disabled"} onclick="goToSlide(${i})" id="slide-thumb-${i}" class="shrink-0 w-36 text-left p-2 rounded-lg border transition ${
+          <button type="button" onclick="goToSlide(${i})" id="slide-thumb-${i}" class="shrink-0 w-36 text-left p-2 rounded-lg border transition ${
             active
               ? "bg-amber-500/20 border-amber-400 text-amber-200 shadow"
               : "bg-slate-900/90 border-slate-700/80 text-slate-300 hover:bg-slate-800"
-          } ${canFlip ? "" : "opacity-55 cursor-not-allowed"}">
+          }">
             <div class="text-[10px] font-mono font-bold ${active ? "text-amber-300" : "text-slate-400"}">第 ${i + 1} 頁</div>
             <div class="text-xs font-bold truncate mt-0.5">${title}</div>
           </button>
@@ -1647,86 +1623,15 @@
       wrap.innerHTML = html;
     }
 
-    function compressCanvasToDataUrl(canvas, maxBytes) {
-      let maxW = 760;
-      let quality = 0.65;
-      for (let attempt = 0; attempt < 6; attempt++) {
-        const scale = Math.min(1, maxW / canvas.width);
-        const off = document.createElement("canvas");
-        off.width = Math.max(160, Math.round(canvas.width * scale));
-        off.height = Math.max(90, Math.round(canvas.height * scale));
-        const octx = off.getContext("2d");
-        octx.fillStyle = "#ffffff";
-        octx.fillRect(0, 0, off.width, off.height);
-        octx.drawImage(canvas, 0, 0, off.width, off.height);
-        const url = off.toDataURL("image/jpeg", quality);
-        if (url.length <= maxBytes) return url;
-        quality = Math.max(0.28, quality - 0.1);
-        maxW = Math.round(maxW * 0.82);
-      }
-      return null;
-    }
-
-    async function renderCustomPdfPage(pageIndex, broadcast) {
+    async function renderCustomPdfPage(pageIndex) {
       if (!customPdfDoc) return;
       const page = await customPdfDoc.getPage(pageIndex + 1);
       const viewport = page.getViewport({ scale: 1.5 });
       const canvas = document.getElementById("custom-pdf-canvas");
-      const syncedImg = document.getElementById("synced-pdf-slide-img");
-      const waitEl = document.getElementById("synced-pdf-waiting");
-      if (syncedImg) syncedImg.classList.add("hidden");
-      if (waitEl) waitEl.classList.add("hidden");
-      canvas.classList.remove("hidden");
-
       const ctx = canvas.getContext("2d");
       canvas.height = viewport.height;
       canvas.width = viewport.width;
       await page.render({ canvasContext: ctx, viewport: viewport }).promise;
-
-      if (broadcast && appMode === "teacher" && isTeacherUnlocked) {
-        roomControlState.customPdfTotalPages = customPdfTotalPages;
-        roomControlState.currentSlide = pageIndex;
-        publishControlState();
-
-        const dataUrl = compressCanvasToDataUrl(canvas, 44000);
-        if (dataUrl) {
-          latestTeacherPdfFrame = {
-            pageIndex: pageIndex,
-            totalPages: customPdfTotalPages,
-            dataUrl: dataUrl
-          };
-          broadcastTeacherPdfFrame(latestTeacherPdfFrame);
-        }
-      }
-    }
-
-    function applySlideButtonLocks() {
-      const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
-      const canOperate = isStudentInteractive();
-      const canFlip = canStudentFlipSlides();
-
-      document.querySelectorAll('[data-slide-nav="true"]').forEach(btn => {
-        btn.disabled = !canFlip;
-        btn.classList.toggle("opacity-50", !canFlip);
-        btn.classList.toggle("cursor-not-allowed", !canFlip);
-      });
-
-      document.querySelectorAll('[data-slide-preset]').forEach(btn => {
-        const pid = Number(btn.getAttribute("data-slide-preset"));
-        const targetTab = pid === 1 ? 1 : 2;
-        const allowed = isTeacherView || (canOperate && !!roomControlState.unlockedPresets[pid] && canStudentViewTab(targetTab));
-        btn.disabled = !allowed;
-        btn.classList.toggle("opacity-50", !allowed);
-        btn.classList.toggle("cursor-not-allowed", !allowed);
-      });
-
-      document.querySelectorAll('[data-slide-tab]').forEach(btn => {
-        const tid = Number(btn.getAttribute("data-slide-tab"));
-        const allowed = isTeacherView || canStudentViewTab(tid);
-        btn.disabled = !allowed;
-        btn.classList.toggle("opacity-50", !allowed);
-        btn.classList.toggle("cursor-not-allowed", !allowed);
-      });
     }
 
     function renderSlide(index, broadcast) {
@@ -1742,81 +1647,51 @@
 
       const builtinEl = document.getElementById("builtin-slide-content");
       const customWrap = document.getElementById("custom-pdf-canvas-wrap");
-      const customCanvas = document.getElementById("custom-pdf-canvas");
-      const syncedImg = document.getElementById("synced-pdf-slide-img");
-      const waitEl = document.getElementById("synced-pdf-waiting");
 
       if (customPdfDoc) {
         builtinEl.classList.add("hidden");
         customWrap.classList.remove("hidden");
-        renderCustomPdfPage(currentSlideIndex, broadcast);
-      } else if (isStudentViewingSyncedCustomPdf()) {
-        builtinEl.classList.add("hidden");
-        customWrap.classList.remove("hidden");
-        if (customCanvas) customCanvas.classList.add("hidden");
-        if (syncedCustomSlideImg) {
-          syncedImg.src = syncedCustomSlideImg;
-          syncedImg.classList.remove("hidden");
-          waitEl.classList.add("hidden");
-        } else {
-          syncedImg.classList.add("hidden");
-          waitEl.classList.remove("hidden");
-        }
+        renderCustomPdfPage(currentSlideIndex);
       } else {
         customWrap.classList.add("hidden");
         builtinEl.classList.remove("hidden");
         builtinEl.innerHTML = BUILTIN_SLIDES[currentSlideIndex].html;
-        applySlideButtonLocks();
       }
 
+      // 更新縮圖高亮與捲動位置
       buildSlideThumbnails();
       const activeThumb = document.getElementById("slide-thumb-" + currentSlideIndex);
       if (activeThumb) {
         activeThumb.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
       }
 
+      // 更新翻頁按鈕可用狀態
       const canFlip = canStudentFlipSlides();
       const prevBtn = document.getElementById("btn-slide-prev");
       const nextBtn = document.getElementById("btn-slide-next");
       if (prevBtn) {
         prevBtn.disabled = !canFlip || currentSlideIndex === 0;
         prevBtn.classList.toggle("opacity-50", prevBtn.disabled);
-        prevBtn.classList.toggle("cursor-not-allowed", prevBtn.disabled);
       }
       if (nextBtn) {
         nextBtn.disabled = !canFlip || currentSlideIndex === total - 1;
         nextBtn.classList.toggle("opacity-50", nextBtn.disabled);
-        nextBtn.classList.toggle("cursor-not-allowed", nextBtn.disabled);
       }
 
       const syncBadge = document.getElementById("slide-sync-badge");
-      const footerHint = document.getElementById("slide-footer-hint");
-      const thumbHint = document.getElementById("thumb-lock-hint");
       if (syncBadge) {
         if (appMode === "teacher" && isTeacherUnlocked) {
           syncBadge.innerText = roomControlState.slideFollowTeacher
             ? `📡 老師翻頁即時同步給學生（第 ${currentSlideIndex + 1} 頁）`
             : "🔓 學生目前可自由翻閱簡報";
-          if (footerHint) footerHint.innerText = "⌨️ 提示：按鍵盤 ← / → 方向鍵可快速翻頁";
-          if (thumbHint) thumbHint.innerText = "";
         } else {
-          syncBadge.innerText = canFlip
-            ? "🔓 自由翻閱模式（可自行上下翻頁）"
-            : `🔒 已跟隨老師同步（第 ${currentSlideIndex + 1} 頁）`;
-          if (footerHint) {
-            footerHint.innerText = canFlip
-              ? "⌨️ 提示：按鍵盤 ← / → 方向鍵可快速翻頁"
-              : "🔒 目前由老師同步控制簡報進度";
-          }
-          if (thumbHint) {
-            thumbHint.innerText = canFlip ? "" : "🔒 老師已鎖定自行翻頁";
-          }
+          syncBadge.innerText = roomControlState.slideFollowTeacher
+            ? `🔒 已跟隨老師同步（第 ${currentSlideIndex + 1} 頁）`
+            : "🔓 自由翻閱模式（可自行上下翻頁）";
         }
       }
 
-      if (broadcast && appMode === "teacher" && isTeacherUnlocked && !customPdfDoc) {
-        roomControlState.customPdfTotalPages = 0;
-        latestTeacherPdfFrame = null;
+      if (broadcast && appMode === "teacher" && isTeacherUnlocked) {
         roomControlState.currentSlide = currentSlideIndex;
         publishControlState();
       }
@@ -1824,7 +1699,7 @@
 
     function goToSlide(index) {
       if (!canStudentFlipSlides()) {
-        showToastBanner("🔒 老師已開啟「跟隨老師同步翻頁」，目前由老師統一控制投影片頁碼。");
+        alert("🔒 老師已開啟「跟隨老師同步翻頁」，目前由老師統一控制投影片頁碼。");
         return;
       }
       renderSlide(index, true);
@@ -1840,9 +1715,9 @@
 
     function openSlidePreset(presetId, peelHalf) {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
-      const targetTab = presetId === 1 ? 1 : 2;
-      if (!isTeacherView && (!isStudentInteractive() || !roomControlState.unlockedPresets[presetId] || !canStudentViewTab(targetTab))) {
-        showToastBanner(`🔒 老師尚未解鎖「例題 ${presetId}」互動操作，請先觀看簡報。`);
+      if (!isTeacherView && !roomControlState.unlockedPresets[presetId]) {
+        // 若老師尚未解鎖該例題，自動切換到分頁 1 讓學生先觀看基本模型
+        switchTab(1);
         return;
       }
       loadPreset(presetId);
@@ -1853,14 +1728,10 @@
     }
 
     async function handleCustomPdfUpload(event) {
-      if (appMode !== "teacher" || !isTeacherUnlocked) {
-        showToastBanner("🔒 只有「老師版」可以載入自訂 PDF 簡報。");
-        return;
-      }
       const file = event.target.files && event.target.files[0];
       if (!file) return;
       if (!window.pdfjsLib) {
-        showToastBanner("⚠️ PDF 載入元件尚未就緒，請確認網路連線或使用內建 17 頁簡報。");
+        alert("PDF 載入元件尚未就緒，請確認網路連線或使用內建 17 頁簡報。");
         return;
       }
       try {
@@ -1871,19 +1742,15 @@
         renderSlide(0, true);
       } catch (err) {
         console.error("讀取 PDF 失敗：", err);
-        showToastBanner("⚠️ 無法解析此 PDF 檔案，請確認檔案未受密碼保護。");
+        alert("無法解析此 PDF 檔案，請確認檔案未受密碼保護。");
       }
     }
 
     function switchToBuiltInDeck() {
       customPdfDoc = null;
       customPdfTotalPages = 0;
-      latestTeacherPdfFrame = null;
-      syncedCustomSlideImg = null;
-      syncedCustomSlidePage = -1;
       document.getElementById("btn-builtin-deck").classList.add("hidden");
       document.getElementById("pdf-file-input").value = "";
-      roomControlState.customPdfTotalPages = 0;
       renderSlide(0, true);
     }
 
@@ -1897,6 +1764,7 @@
       }
     }
 
+    // 鍵盤左右鍵快速翻頁
     document.addEventListener("keydown", (e) => {
       if (currentTab !== 0) return;
       const tag = document.activeElement ? document.activeElement.tagName : "";
@@ -1923,11 +1791,22 @@
         requestTeacherAppMode();
         return;
       }
+      if (mode === "student" && appMode === "teacher" && isTeacherUnlocked) {
+        // 預覽學生版前先確保當前設定已廣播給學生
+        publishControlState();
+        stopTeacherHeartbeat();
+      }
       appMode = mode;
+      if (mode === "teacher" && isTeacherUnlocked) {
+        startTeacherHeartbeat();
+        publishControlState();
+      } else {
+        requestTeacherStateWithRetry();
+      }
       document.getElementById("global-teacher-pin-box").classList.add("hidden");
       applyControlStateToUI();
       if (currentTab === 0) {
-        renderSlide(appMode === "student" && roomControlState.slideFollowTeacher ? roomControlState.currentSlide : currentSlideIndex, false);
+        renderSlide(currentSlideIndex, false);
       }
     }
 
@@ -1955,10 +1834,10 @@
         activeQuizRole = "teacher";
         document.getElementById("global-teacher-pin-box").classList.add("hidden");
         document.getElementById("global-teacher-pin-error").classList.add("hidden");
-        applyControlStateToUI();
-        if (currentTab === 0) renderSlide(currentSlideIndex, true);
+        startTeacherHeartbeat();
+        publishControlState();
+        if (currentTab === 0) renderSlide(currentSlideIndex, false);
         renderTeacherReport();
-        broadcastTeacherState();
       } else {
         document.getElementById("global-teacher-pin-error").classList.remove("hidden");
       }
@@ -1980,26 +1859,31 @@
     }
 
     function toggleTabUnlock(id) {
-      roomControlState.unlockedTabs[id] = !roomControlState.unlockedTabs[id];
-      if (id === 1 && !roomControlState.unlockedTabs[1]) {
-        roomControlState.unlockedPresets[1] = false;
-      }
-      if (id === 2 && !roomControlState.unlockedTabs[2]) {
-        roomControlState.unlockedPresets[2] = false;
-        roomControlState.unlockedPresets[3] = false;
-        roomControlState.unlockedPresets[4] = false;
-        if ([2, 3, 4].includes(activePreset)) {
-          activePreset = 1;
+      if (id === 1) {
+        roomControlState.unlockedTabs[1] = true;
+      } else {
+        roomControlState.unlockedTabs[id] = !roomControlState.unlockedTabs[id];
+        if (id === 2 && !roomControlState.unlockedTabs[2]) {
+          roomControlState.unlockedPresets[2] = false;
+          roomControlState.unlockedPresets[3] = false;
+          roomControlState.unlockedPresets[4] = false;
+          if ([2, 3, 4].includes(activePreset)) {
+            activePreset = 1;
+          }
         }
       }
       publishControlState();
     }
 
     function setAllTabsUnlocked(unlocked) {
-      roomControlState.unlockedTabs = { 1: unlocked, 2: unlocked, 3: unlocked };
+      roomControlState.unlockedTabs = { 1: true, 2: unlocked, 3: unlocked };
       if (!unlocked) {
-        roomControlState.unlockedPresets = { 1: false, 2: false, 3: false, 4: false };
-        activePreset = 1;
+        roomControlState.unlockedPresets[2] = false;
+        roomControlState.unlockedPresets[3] = false;
+        roomControlState.unlockedPresets[4] = false;
+        if ([2, 3, 4].includes(activePreset)) {
+          activePreset = 1;
+        }
       }
       publishControlState();
     }
@@ -2036,21 +1920,21 @@
       }
     }
 
-    function canStudentViewTab(tab) {
-      if (tab === 0) return true;
-      if (tab === 1) return !!roomControlState.unlockedTabs[1];
-      if (tab === 2) return !!roomControlState.unlockedTabs[2];
-      if (tab === 3) return !!roomControlState.unlockedTabs[3];
-      return false;
+    function resetStudentToTab1() {
+      applyTabDefaultSettings(1);
+      switchTab(1, true);
     }
 
-    function redirectStudentToSafeTab() {
-      if (canStudentViewTab(1)) {
-        applyTabDefaultSettings(1);
-        switchTab(1, true);
-      } else {
-        switchTab(0, true);
+    function canStudentViewTab(tab) {
+      if (tab === 0 || tab === 1) return true;
+      if (tab === 2) {
+        const hasUnlockedPresetForTab2 = [2, 3, 4].includes(activePreset) && !!roomControlState.unlockedPresets[activePreset];
+        return !!roomControlState.unlockedTabs[2] || hasUnlockedPresetForTab2;
       }
+      if (tab === 3) {
+        return !!roomControlState.unlockedTabs[3];
+      }
+      return false;
     }
 
     function renderTeacherControlCards() {
@@ -2082,7 +1966,7 @@
 
       const tabWrap = document.getElementById("teacher-tab-toggles");
       tabWrap.innerHTML = [1, 2, 3].map(id => {
-        const unlocked = !!roomControlState.unlockedTabs[id];
+        const unlocked = id === 1 ? true : !!roomControlState.unlockedTabs[id];
         const meta = TAB_META[id];
         return `
           <button type="button" onclick="toggleTabUnlock(${id})" class="text-left p-2.5 rounded-xl border transition ${
@@ -2096,11 +1980,11 @@
                 unlocked
                   ? "bg-sky-500/20 text-sky-300 border border-sky-400/40"
                   : "bg-rose-500/20 text-rose-300 border border-rose-400/40"
-              }">${unlocked ? "已解鎖" : "🔒 已鎖定"}</span>
+              }">${id === 1 ? "基本頁面（常開）" : (unlocked ? "已解鎖" : "🔒 已鎖定")}</span>
             </div>
             <div class="text-[11px] text-slate-400 mt-0.5">${meta.sub}</div>
             <div class="text-[10px] mt-1 ${unlocked ? "text-sky-400" : "text-amber-300"}">
-              ${unlocked ? "點擊可鎖定學生端" : "點擊可解鎖給學生端"}
+              ${id === 1 ? "鎖定其他分頁時學生會返回此頁" : (unlocked ? "點擊可鎖定學生端" : "點擊可解鎖給學生端")}
             </div>
           </button>
         `;
@@ -2119,18 +2003,6 @@
       } else {
         btnTeacher.className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-500 text-slate-950 transition";
         btnStudent.className = "px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-slate-400 hover:text-sky-300 transition";
-      }
-
-      // 學生端隱藏「載入其他 PDF」與「返回內建簡報」按鈕
-      const uploadPdfLabel = document.getElementById("btn-upload-pdf-label");
-      const builtinDeckBtn = document.getElementById("btn-builtin-deck");
-      if (uploadPdfLabel) uploadPdfLabel.classList.toggle("hidden", !isTeacherView);
-      if (builtinDeckBtn) {
-        if (!isTeacherView) {
-          builtinDeckBtn.classList.add("hidden");
-        } else {
-          builtinDeckBtn.classList.toggle("hidden", !customPdfDoc);
-        }
       }
 
       document.getElementById("teacher-preset-unlock-bar").classList.toggle("hidden", !isTeacherView);
@@ -2167,16 +2039,9 @@
       const showReadonlyBanner = (currentTab === 1 || currentTab === 2) && !isTeacherView && !canOperate;
       banner.classList.toggle("hidden", !showReadonlyBanner);
 
-      // 若目前分頁被老師鎖定，學生端立即退回安全分頁
+      // 若目前分頁被鎖定則自動返回分頁 1
       if (!isTeacherView && !canStudentViewTab(currentTab)) {
-        redirectStudentToSafeTab();
-        showToastBanner("🔒 老師已鎖定該分頁，已自動返回開放畫面。");
-      }
-
-      // 若學生目前檢視的例題（2、3、4）被老師鎖定，立即重置模型
-      if (!isTeacherView && [2, 3, 4].includes(activePreset) && !roomControlState.unlockedPresets[activePreset]) {
-        applyTabDefaultSettings(currentTab === 2 ? 2 : 1);
-        updateModel();
+        resetStudentToTab1();
       }
 
       // 更新分頁 1～3 按鈕鎖定狀態與外觀
@@ -2186,7 +2051,7 @@
         const tabUnlocked = isTeacherView || canStudentViewTab(t);
         if (badge) {
           if (tabUnlocked) {
-            badge.innerText = isTeacherView ? "老師可用" : "已開放";
+            badge.innerText = isTeacherView ? "老師可用" : (t === 1 ? "已開放" : "已解鎖");
             badge.className = "text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
           } else {
             badge.innerText = "🔒 已鎖定";
@@ -2201,30 +2066,21 @@
       });
 
       // 更新例題 1～4 按鈕鎖定狀態與外觀
-      const presetsSummary = document.getElementById("presets-lock-summary");
-      if (presetsSummary) {
-        presetsSummary.innerText = (!isTeacherView && !canOperate) ? "🔒 操作已鎖定" : "";
-      }
       [1, 2, 3, 4].forEach(p => {
         const badge = document.getElementById("preset-lock-badge-" + p);
         const pBtn = document.getElementById("preset-btn-" + p);
         const pUnlocked = isTeacherView || !!roomControlState.unlockedPresets[p];
-        const pClickable = isTeacherView || (pUnlocked && canOperate);
         if (badge) {
           if (pUnlocked) {
-            badge.innerText = isTeacherView ? "老師可用" : (canOperate ? "已解鎖" : "🔒 操作鎖定");
-            badge.className = (isTeacherView || canOperate)
-              ? "text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40"
-              : "text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-amber-300 border border-amber-500/40";
+            badge.innerText = isTeacherView ? "老師可用" : "已解鎖";
+            badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40";
           } else {
             badge.innerText = "🔒 未解鎖";
             badge.className = "text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-rose-300 border border-rose-500/40";
           }
         }
         if (pBtn) {
-          pBtn.disabled = !pClickable;
-          pBtn.classList.toggle("opacity-55", !pClickable);
-          pBtn.classList.toggle("cursor-not-allowed", !pClickable);
+          pBtn.classList.toggle("opacity-60", !pUnlocked);
         }
       });
 
@@ -2232,7 +2088,6 @@
         stopPackAnimation();
       }
 
-      // 鎖定 3D 控制面板元件
       const allControlIds = [
         "in-peel", "in-L", "in-W", "in-H", "in-T", "btn-nolids",
         "pack-SL", "pack-SW", "pack-SH", "btn-play-pack", "btn-rotate-box",
@@ -2246,27 +2101,6 @@
           el.classList.toggle("cursor-not-allowed", !canOperate);
         }
       });
-
-      if (currentTab === 0) {
-        applySlideButtonLocks();
-      }
-    }
-
-    function onStudentSliderInput() {
-      if (!isStudentInteractive()) return;
-      updateModel();
-    }
-
-    function onStudentPackDimChange() {
-      if (!isStudentInteractive()) return;
-      resetPackProgress();
-      updateModel();
-    }
-
-    function onStudentPackProgressInput() {
-      if (!isStudentInteractive()) return;
-      stopPackAnimation();
-      updateModel();
     }
 
     // =========================================================================
@@ -2652,12 +2486,8 @@
 
     function loadPreset(id) {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
-      if (!isTeacherView && !isStudentInteractive()) {
-        showToastBanner("🔒 老師已鎖定學生端操作，請等待老師開放後再點選例題。");
-        return;
-      }
       if (!isTeacherView && !roomControlState.unlockedPresets[id]) {
-        showToastBanner("🔒 此例題尚未解鎖，請等待老師解鎖後再操作。");
+        alert("🔒 此例題尚未解鎖，請等待老師解鎖後再操作。");
         return;
       }
 
@@ -2686,7 +2516,7 @@
         document.getElementById('pack-SW').value = 2;
         document.getElementById('pack-SH').value = 2;
         document.getElementById('in-pack-progress').value = 100;
-        document.getElementById('ai-prompt-hint').innerText = "例題2（盛載小長方體）：一個沒有厚度的長方體，長20cm、闊16cm、高8cm，裝入長4cm、闊2cm、高2cm的小長方體。可拉動「逐個裝入動畫演示進度」觀察裝載過程！";
+        document.getElementById('ai-prompt-hint').innerText = "例題2（盛載小長方體）：一個沒有厚度的長方體，長20cm、闊16cm、高8cm，裝入長4cm、闊2cm、高2cm的小長方體。待老師開放學生操作後，可拉動「逐個裝入動畫演示進度」觀察裝載過程！";
       } else if (id === 3) {
         switchTab(2, true);
         hasLid = false;
@@ -2727,7 +2557,7 @@
     function switchTab(tab, force) {
       const isTeacherView = (appMode === "teacher" && isTeacherUnlocked);
       if (!force && !isTeacherView && !canStudentViewTab(tab)) {
-        showToastBanner("🔒 此分頁目前尚未解鎖，請等待老師開放。");
+        alert("🔒 此分頁目前尚未解鎖，請等待老師開放。");
         return;
       }
 
@@ -2984,18 +2814,7 @@
         renderTeacherReport();
       }
       if (broadcast) {
-        if (localBroadcast) {
-          try {
-            localBroadcast.postMessage({ type: "student_submit", sender: clientId, submission: sub });
-          } catch (e) {}
-        }
-        if (ablyDataChannel) {
-          try {
-            ablyDataChannel.publish("student_submit", { sender: clientId, submission: sub, ts: Date.now() });
-          } catch (err) {
-            console.warn("發送學生作答失敗：", err);
-          }
-        }
+        safeAblyPublish("student_submit", { sender: clientId, submission: sub, ts: Date.now() });
       }
     }
 
@@ -3060,9 +2879,9 @@
 
       upsertSubmission(sub, true);
 
-      const syncedText = (ablyDataChannel && isAblyConnected)
+      const syncedText = isAblyConnected()
         ? "已透過 Ably 即時同步至老師端"
-        : "已記錄於本機（Ably 連線就緒後自動同步）";
+        : "已記錄於本機（若要跨平板同步請確認 Ably 連線）";
 
       fb.className = "mt-4 p-4 rounded-xl text-sm bg-emerald-950/70 border border-emerald-500/50 text-emerald-200";
       fb.innerHTML = `
@@ -3091,10 +2910,10 @@
         activeQuizRole = "teacher";
         document.getElementById('teacher-pin-box').classList.add('hidden');
         document.getElementById('teacher-pin-error').classList.add('hidden');
-        applyControlStateToUI();
+        startTeacherHeartbeat();
+        publishControlState();
         applyQuizRoleView();
         renderTeacherReport();
-        broadcastTeacherState();
       } else {
         document.getElementById('teacher-pin-error').classList.remove('hidden');
       }
@@ -3143,11 +2962,13 @@
     }
 
     function lockTeacherMode() {
+      stopTeacherHeartbeat();
       isTeacherUnlocked = false;
       appMode = "student";
       activeQuizRole = "student";
       applyControlStateToUI();
       applyQuizRoleView();
+      requestTeacherStateWithRetry();
       if (currentTab === 0) renderSlide(currentSlideIndex, false);
     }
 
@@ -3247,18 +3068,7 @@
       localSubmissions = [];
       savePersistedLocalData();
       renderTeacherReport();
-      if (localBroadcast) {
-        try {
-          localBroadcast.postMessage({ type: "clear_room", sender: clientId });
-        } catch (e) {}
-      }
-      if (ablyDataChannel) {
-        try {
-          ablyDataChannel.publish("clear_room", { sender: clientId, ts: Date.now() });
-        } catch (err) {
-          console.warn("發送清空房間指令失敗：", err);
-        }
-      }
+      safeAblyPublish("clear_room", { sender: clientId, ts: Date.now() });
     }
 
     // =========================================================================
